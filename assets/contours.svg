@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" preserveAspectRatio="none">
+  <defs>
+    <path id="ridge" vector-effect="non-scaling-stroke" d="M-420 -50 C-435 -190 -270 -216 -198 -291 S-30 -395 90 -305 S189 -159 355 -124 S478 55 341 111 S222 332 51 282 S-86 160 -242 183 S-395 78 -420 -50Z"/>
+    <g id="hill" fill="none" stroke="white" stroke-width="1.5">
+    <use href="#ridge" transform="rotate(0) scale(0.140)"/>
+    <use href="#ridge" transform="rotate(1.8) scale(0.188)"/>
+    <use href="#ridge" transform="rotate(3.6) scale(0.236)"/>
+    <use href="#ridge" transform="rotate(5.4) scale(0.284)"/>
+    <use href="#ridge" transform="rotate(7.2) scale(0.332)"/>
+    <use href="#ridge" transform="rotate(9) scale(0.380)"/>
+    <use href="#ridge" transform="rotate(10.8) scale(0.428)"/>
+    <use href="#ridge" transform="rotate(12.6) scale(0.476)"/>
+    <use href="#ridge" transform="rotate(14.4) scale(0.524)"/>
+    <use href="#ridge" transform="rotate(16.2) scale(0.572)"/>
+    <use href="#ridge" transform="rotate(18) scale(0.620)"/>
+    <use href="#ridge" transform="rotate(19.8) scale(0.668)"/>
+    <use href="#ridge" transform="rotate(21.6) scale(0.716)"/>
+    <use href="#ridge" transform="rotate(23.400000000000002) scale(0.764)"/>
+    <use href="#ridge" transform="rotate(25.2) scale(0.812)"/>
+    <use href="#ridge" transform="rotate(27) scale(0.860)"/>
+    <use href="#ridge" transform="rotate(28.8) scale(0.908)"/>
+    <use href="#ridge" transform="rotate(30.6) scale(0.956)"/>
+    <use href="#ridge" transform="rotate(32.4) scale(1.004)"/>
+    <use href="#ridge" transform="rotate(34.2) scale(1.052)"/>
+    <use href="#ridge" transform="rotate(36) scale(1.100)"/>
+    <use href="#ridge" transform="rotate(37.800000000000004) scale(1.148)"/>
+    </g>
+  </defs>
+  <use href="#hill" transform="translate(95 840) rotate(-42) scale(1.5 1.04)"/>
+  <use href="#hill" transform="translate(1300 25) rotate(-32) scale(1.78 1.18)"/>
+  <use href="#hill" transform="translate(1550 1030) rotate(24) scale(1.25 .86)"/>
+</svg>
