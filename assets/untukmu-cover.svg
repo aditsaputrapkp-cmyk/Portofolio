@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820">
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#523370"/>
+      <stop offset=".55" stop-color="#211942"/>
+      <stop offset="1" stop-color="#080a20"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff1cc"/>
+      <stop offset=".18" stop-color="#ffb19d" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#da74b2" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="stars" width="309" height="247" patternUnits="userSpaceOnUse">
+      <path stroke="#e7dafa" stroke-width="2.6" stroke-linecap="round" d="M21 61h0M72 184h0M222 54h0M178 207h0M300 151h0M108 73h0M72 96h0M181 105h0M32 201h0M215 155h0M156 12h0"/>
+      <circle cx="267" cy="202" r="2.6" fill="#ffdfac"/>
+    </pattern>
+    <g id="spark">
+      <circle r="66" fill="url(#light)"/>
+      <path fill="#fff5d8" d="M0-35Q2-2 24 0Q2 2 0 35Q-2 2-24 0Q-2-2 0-35"/>
+    </g>
+  </defs>
+  <rect width="1280" height="820" fill="url(#sky)"/>
+  <rect width="1280" height="820" fill="url(#stars)" opacity=".55"/>
+  <g transform="translate(640 410) rotate(-19)">
+    <g fill="none" stroke="#e4b9f6" stroke-width="1.5">
+      <ellipse rx="525" ry="217" opacity=".52"/>
+      <ellipse rx="597" ry="263" opacity=".26"/>
+      <ellipse rx="712" ry="319" opacity=".16"/>
+    </g>
+    <use href="#spark" x="420" y="-130"/>
+    <use href="#spark" x="-420" y="130"/>
+  </g>
+  <use href="#spark" transform="translate(640 297) scale(.72)"/>
+  <text x="640" y="449" fill="#fff3e2" font-family="Georgia,serif" font-style="italic" font-size="145" text-anchor="middle">Untukmu</text>
+  <text x="640" y="523" fill="#f1d6f5" font-family="sans-serif" font-size="19" letter-spacing="6" text-anchor="middle">PESAN · KENANGAN · DOA</text>
+</svg>
