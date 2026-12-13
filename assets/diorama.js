@@ -44,7 +44,7 @@
     navy: 0x41328b, navyDark: 0x171632, navyLight: 0x6965cd,
     green: 0x4f9a48, greenDark: 0x2f6b32, terracotta: 0xb4603a,
     cream: 0xf0e6d2, paper: 0xf6f1e4, black: 0x1b1a20, gold: 0xd8a53a,
-    skin: 0xc98b63, hair: 0x080808, shirt: 0x3a5ea8, jeans: 0x2f3550,
+    skin: 0xc98b63, hair: 0x080808, shirt: 0x4b5631, lining: 0x2453be, jeans: 0x2f3550,
     moon: 0xeaf2ff, neon: 0x63e07a, red: 0xc4483c
   };
 
@@ -603,7 +603,56 @@
     g = student;
     add(g, 0.58, 0.28, 0.46, C.jeans, x, 0.84, z - 0.02);
     add(g, 0.62, 0.7, 0.42, C.shirt, x, 1.32, z - 0.04);
-    add(g, 0.62, 0.1, 0.44, C.navy, x, 1.6, z - 0.04);
+    // HMIF field jacket. Front faces -Z; lining shows at the collar and opening.
+    const seam = 0x354127;
+    const gold = 0xe7b846;
+    const frontZ = z - .258;
+    add(g, .63, .055, .44, seam, x, 1.005, z - .04);
+    add(g, .21, .075, .22, C.lining, x, 1.64, z - .035);
+    for (const side of [-1, 1]) {
+      const collar = add(g, .13, .13, .065, C.shirt, x + side * .12, 1.64, frontZ + .025);
+      collar.rotation.z = side * .22;
+      add(g, .24, .036, .027, seam, x + side * .164, 1.255, frontZ);
+      add(g, .218, .16, .016, 0x505b35, x + side * .164, 1.165, frontZ - .004);
+      add(g, .235, .046, .03, C.shirt, x + side * .164, 1.245, frontZ - .018);
+      add(g, .19, .008, .009, seam, x + side * .164, 1.088, frontZ - .018);
+    }
+    const liningShape = new THREE.Shape();
+    liningShape.moveTo(-.087, .17);
+    liningShape.lineTo(.087, .17);
+    liningShape.lineTo(.015, -.11);
+    liningShape.lineTo(-.015, -.11);
+    liningShape.closePath();
+    const lining = new THREE.Mesh(new THREE.ShapeGeometry(liningShape),
+      mat(C.lining));
+    lining.rotation.y = Math.PI;
+    lining.position.set(x, 1.5, frontZ - .025);
+    g.add(lining);
+    add(g, .045, .43, .026, seam, x, 1.216, frontZ - .02);
+    for (let i = 0; i < 3; i++) {
+      add(g, .022, .022, .014, 0x171b18, x, 1.09 + i * .13, frontZ - .04);
+    }
+    // Back yoke with the single gold stripe visible in the reference.
+    add(g, .60, .035, .015, gold, x, 1.48, z + .181);
+    add(g, .59, .009, .012, seam, x, 1.515, z + .18);
+    add(g, .009, .39, .012, seam, x, 1.25, z + .18);
+
+    // Use the actual photographed embroidery, upright, as a transparent decal.
+    const emblemMaterial = new THREE.MeshLambertMaterial({
+      transparent: true, opacity: 0, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1
+    });
+    const emblem = new THREE.Mesh(new THREE.PlaneGeometry(.22, .17), emblemMaterial);
+    emblem.rotation.y = Math.PI;
+    emblem.position.set(x + .165, 1.482, frontZ - .024);
+    g.add(emblem);
+    new THREE.TextureLoader().load("assets/character/hmif-logo.png", map => {
+      map.encoding = THREE.sRGBEncoding;
+      map.anisotropy = Math.min(8, maxAniso);
+      emblemMaterial.map = map;
+      emblemMaterial.opacity = 1;
+      emblemMaterial.needsUpdate = true;
+    });
     add(g, 0.12, 0.14, 0.12, C.skin, x - 0.28, 1.86, z - 0.04);
     add(g, 0.12, 0.14, 0.12, C.skin, x + 0.28, 1.86, z - 0.04);
 
@@ -626,11 +675,18 @@
     [-1, 1].forEach(side => {
       const shoulder = new THREE.Vector3(x + side * .34, 1.56, z - .11);
       const upper = add(g, .16, 1, .16, C.shirt, 0, 0, 0);
+      if (side === -1) {
+        // Indonesian flag on the outer left sleeve.
+        add(upper, .012, .16, .115, 0xf7f5ef, -.086, .13, 0);
+        add(upper, .014, .08, .115, 0xd82b35, -.088, .17, 0);
+      }
       const arm = new THREE.Group();
       const restX = side * .24;
       arm.position.set(x + restX, 1.37, z - .36);
       g.add(arm);
-      add(arm, .12, .12, .29, C.skin, 0, -.028, -.14);
+      add(arm, .145, .14, .24, C.shirt, 0, -.028, -.12);
+      add(arm, .15, .145, .045, seam, 0, -.028, -.235);
+      add(arm, .105, .09, .06, C.skin, 0, -.028, -.265);
       add(arm, .165, .075, .14, C.skin, 0, -.046, -.295);
       const fingers = [-.043, .043].map(offset => {
         const joint = new THREE.Group();
