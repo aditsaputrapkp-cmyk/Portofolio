@@ -1,4 +1,4 @@
-/* MY_STUDY_ROOM.EXE — isometric voxel diorama (Three.js, classic script). */
+/* RoKost — isometric voxel diorama (Three.js, classic script). */
 "use strict";
 
 (function () {
@@ -11,7 +11,6 @@
   const fallback = document.getElementById("dioramaFallback");
   const statusEl = document.getElementById("dioramaStatus");
   const starCountEl = document.getElementById("dioramaStarCount");
-  const hintEl = document.getElementById("dioramaHint");
   const pixelBtn = document.getElementById("dioramaPixel");
   const nextBtn = document.getElementById("dioramaNext");
   const resetBtn = document.getElementById("dioramaReset");
@@ -40,12 +39,12 @@
 
   /* ---------- palette ---------- */
   const C = {
-    wall: 0x6f6489, wallDark: 0x5a5074, trim: 0xd8cfe6,
-    wood: 0x8a5a34, woodDark: 0x5d3a22, woodLight: 0xa9713f, plank: 0x7d4d2c,
-    navy: 0x2b3a6b, navyDark: 0x1d2850, navyLight: 0x3b4f8c,
+    wall: 0x61616b, sideWall: 0x797982, wallDark: 0x35353e, trim: 0x494952,
+    wood: 0x494563, woodDark: 0x211e3a, woodLight: 0x756da2, plank: 0x383954,
+    navy: 0x41328b, navyDark: 0x171632, navyLight: 0x6965cd,
     green: 0x4f9a48, greenDark: 0x2f6b32, terracotta: 0xb4603a,
     cream: 0xf0e6d2, paper: 0xf6f1e4, black: 0x1b1a20, gold: 0xd8a53a,
-    skin: 0xc98b63, hair: 0x2a1f1c, shirt: 0x3a5ea8, jeans: 0x2f3550,
+    skin: 0xc98b63, hair: 0x080808, shirt: 0x3a5ea8, jeans: 0x2f3550,
     moon: 0xeaf2ff, neon: 0x63e07a, red: 0xc4483c
   };
 
@@ -118,20 +117,9 @@
   }
 
   /* ---------- platform ---------- */
-  add(room, 8.9, 0.72, 8.9, 0x241a13, 0, -0.9, 0);
-  add(room, 8.72, 0.5, 8.72, C.woodDark, 0, -0.3, 0);
-  add(room, 8.5, 0.16, 8.5, 0x2f2118, 0, -0.08, 0);
-
-  // neon edge strips
-  const neonMat = new THREE.MeshBasicMaterial({ color: C.neon });
-  const neonGeo = new THREE.BoxGeometry(1, 1, 1);
-  [[0, 0.06, 4.2, 8.6, 0.05, 0.06], [0, 0.06, -4.2, 8.6, 0.05, 0.06],
-   [4.2, 0.06, 0, 0.06, 0.05, 8.6], [-4.2, 0.06, 0, 0.06, 0.05, 8.6]].forEach(function (p) {
-    const strip = new THREE.Mesh(neonGeo, neonMat);
-    strip.scale.set(p[3], p[4], p[5]);
-    strip.position.set(p[0], p[1], p[2]);
-    room.add(strip);
-  });
+  add(room, 8.9, .55, 8.9, 0x100e24, 0, -.805, 0);
+  add(room, 8.9, .5, 8.9, 0x282448, 0, -.28, 0);
+  add(room, 8.5, .16, 8.5, 0x16132b, 0, -.08, 0);
 
   // floor planks
   const plankCount = 12;
@@ -145,16 +133,82 @@
   const H = 3.6;
   const WALL_H = 4.5;
   add(room, 8.8, WALL_H, 0.3, C.wall, 0, WALL_H / 2, -H - 0.15);
-  add(room, 0.3, WALL_H, 8.8, C.wall, -H - 0.15, WALL_H / 2, 0);
+  add(room, 0.3, WALL_H, 8.8, C.sideWall, -H - 0.15, WALL_H / 2, 0);
   // inner wall shading + baseboards
   add(room, 8.5, 0.16, 0.08, C.trim, 0, 0.2, -H + 0.02);
   add(room, 0.08, 0.16, 8.5, C.trim, -H + 0.02, 0.2, 0);
   add(room, 8.8, 0.12, 0.34, C.wallDark, 0, WALL_H + 0.03, -H - 0.15);
   add(room, 0.34, 0.12, 8.8, C.wallDark, -H - 0.15, WALL_H + 0.03, 0);
 
+  // LED strips use a shared falloff texture for the wash on nearby walls.
+  const ice = 0x30edff, pink = 0xff399c, violet = 0x9863ff;
+  function led(parent, w, h, d, color, x, y, z) {
+    const strip = add(parent, w, h, d, color, x, y, z,
+      { emissive: color, emissiveIntensity: 1.8 });
+    strip.castShadow = strip.receiveShadow = false;
+    return strip;
+  }
+  const falloff = texture(8, 96, (ctx, w, h) => {
+    const fade = ctx.createLinearGradient(0, 0, 0, h);
+    fade.addColorStop(0, "white");
+    fade.addColorStop(.18, "rgba(255,255,255,.4)");
+    fade.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, w, h);
+  });
+  const washes = [];
+  function wash(w, h, color, x, y, z, angle) {
+    const material = new THREE.MeshBasicMaterial({
+      color, map: falloff, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false
+    });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+    plane.position.set(x, y, z);
+    plane.rotation.y = angle;
+    plane.raycast = () => {};
+    room.add(plane);
+    washes.push(material);
+  }
+  // Recessed lighting leaves the upper walls neutral.
+  const lavender = 0xb493ed;
+  const shelf = group("Bookshelf");
+  add(shelf, 3.36, .12, .48, 0xc6c5ce, .32, 3.38, -3.35);
+  add(shelf, .48, .12, 3.32, 0xc6c5ce, -3.35, 3.94, 1.94);
+  function softStrip(parent, w, d, x, y, z) {
+    const strip = add(parent, w, .032, d, 0xbdb7cb, x, y, z,
+      { emissive: lavender, emissiveIntensity: .68 });
+    strip.castShadow = false;
+  }
+  softStrip(shelf, 3.24, .045, .32, 3.3, -3.22);
+  softStrip(shelf, .045, 3.2, -3.22, 3.86, 1.94);
+  wash(3.32, 1.12, lavender, .32, 2.74, -3.59, 0);
+  wash(3.28, 1.38, lavender, -3.59, 3.17, 1.94, Math.PI / 2);
+  wash(3.65, .86, lavender, -.5, .53, -3.59, 0);
+
+  // Backlit pixel gamepad above the bed.
+  const pad = group("Gamepad", -3.49, 2.8, 1.94);
+  pad.rotation.y = Math.PI / 2;
+  add(pad, 2.75, 1.78, .1, 0x14132c, 0, 0, 0);
+  for (let i = -6; i <= 6; i++) {
+    add(pad, .12, 1.72, .08, i % 2 ? 0x3c396c : 0x272955, i * .21, 0, .07);
+  }
+  const outline = ["001110000011100","010001111100010","100000000000001",
+    "100000000000001","100000000000001","100011111110001","100100000001001","011000000000110"];
+  outline.forEach((row, y) => {
+    for (const run of row.matchAll(/1+/g)) {
+      const n = run[0].length;
+      led(pad, n * .15, .15, .07, 0xd2bcff, (run.index + n/2 - 7.5)*.15, (.5*7-y)*.15, .16);
+    }
+  });
+  led(pad, .42, .12, .08, ice, -.56, .08, .17);
+  led(pad, .12, .42, .08, ice, -.56, .08, .17);
+  led(pad, .15, .15, .08, pink, .44, 0, .17);
+  led(pad, .15, .15, .08, C.gold, .69, .18, .17);
+
   /* ---------- window (left wall) ---------- */
+  let sky, nightSky;
   (function buildWindow() {
-    const g = group("Window · Night sky");
+    const g = group("Window");
     const wx = -H + 0.06;
     const cz = -1.5;
     const top = 3.45;
@@ -184,6 +238,8 @@
       });
     });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(zSpan - 0.16, top - bottom - 0.16), new THREE.MeshBasicMaterial({ map: skyTex }));
+    sky = glass.material;
+    nightSky = skyTex;
     glass.rotation.y = Math.PI / 2;
     glass.position.set(wx + 0.02, (top + bottom) / 2, cz);
     g.add(glass);
@@ -198,32 +254,62 @@
     add(g, 0.34, 0.1, zSpan + 0.24, C.woodLight, wx + 0.08, bottom - 0.1, cz);
   })();
 
-  /* ---------- poster (back wall) ---------- */
-  (function buildPoster() {
-    const g = group("Poster · Focus plan do repeat");
-    const tex = texture(150, 190, function (ctx, w, h) {
-      ctx.fillStyle = "#f6f1e4";
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#2b2a33";
-      ctx.lineWidth = 7;
-      ctx.strokeRect(4, 4, w - 8, h - 8);
-      ctx.fillStyle = "#2b2a33";
-      ctx.textAlign = "center";
-      ctx.font = "bold 22px monospace";
-      const lines = ["FOCUS", "PLAN", "DO", "REPEAT"];
-      lines.forEach(function (line, i) {
-        ctx.fillText(line, w / 2, 48 + i * 34);
-      });
-      ctx.fillStyle = "#6b5a9c";
-      ctx.fillRect(w / 2 - 26, 32, 52, 4);
-      ctx.fillRect(w / 2 - 26, h - 30, 52, 4);
-    });
-    const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.78), new THREE.MeshLambertMaterial({ map: tex }));
-    poster.position.set(0.45, 2.98, -H + 0.02);
-    poster.receiveShadow = true;
-    g.add(poster);
-    add(g, 1.5, 1.88, 0.06, C.woodDark, 0.45, 2.98, -H - 0.02);
-  })();
+  // Ultrawide display with a pixel skyline and a striped sunset.
+  const workstationX = -.3;
+  const display = group("Laptop", workstationX, 2.48, -3.32);
+  add(display, 2.28, 1.06, .13, 0x111126, 0, 0, 0);
+  add(display, .15, .9, .1, C.black, 0, -.88, -.06);
+  led(display, 2.1, .035, .06, ice, 0, -.53, .04);
+  const city = texture(192, 80, (ctx, w, h) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#220a68");
+    sky.addColorStop(.45, "#ac31e4");
+    sky.addColorStop(.76, "#ff488d");
+    sky.addColorStop(1, "#200866");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#fff4bf";
+    for (let i = 0; i < 33; i++) ctx.fillRect(i*73%192, i*i%35, 1, 1);
+    for (let y = -23; y <= 23; y++) {
+      if (y > 0 && y % 5 < 2) continue;
+      const half = Math.sqrt(529 - y*y);
+      ctx.fillStyle = y < 0 ? "#ffec77" : "#ff9667";
+      ctx.fillRect(93-half, 35+y, half*2, 1);
+    }
+    for (let i = 0; i < 24; i++) {
+      const top = 59 - Math.round(Math.abs(i-11) * (1.9 + Math.sin(i*5)));
+      ctx.fillStyle = "#140e45";
+      ctx.fillRect(i*8, top, 9, 80-top);
+      ctx.fillStyle = i%2 ? "#ff51c6" : "#53ddff";
+      for (let y = top+3; y < 75; y += 6) ctx.fillRect(i*8+2, y, 3, 2);
+    }
+  });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.17, .94),
+    new THREE.MeshBasicMaterial({ map: city, toneMapped: false }));
+  panel.position.z = .07;
+  display.add(panel);
+
+  const tower = group("Gaming PC", 2.85, 1.16, -1.42);
+  add(tower, .88, 2, 1.23, 0x121529, 0, 0, 0);
+  add(tower, .04, 1.8, 1.08, 0x423475, .445, 0, 0);
+  led(tower, .05, 1.84, .045, violet, .47, 0, -.49);
+  led(tower, .05, .065, .94, ice, .47, -.24, .02);
+  const fans = [ice, violet, pink].map((color, i) => {
+    const rotor = new THREE.Group();
+    rotor.position.set(0, (1-i)*.61, .635);
+    tower.add(rotor);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.213, .278, 12),
+      new THREE.MeshBasicMaterial({ color, toneMapped: false }));
+    rotor.add(ring);
+    for (let j = 0; j < 3; j++) {
+      const blade = add(rotor, .39, .052, .02, color, 0, 0, 0,
+        { emissive: color, emissiveIntensity: .42 });
+      blade.rotation.z = j * Math.PI / 3;
+      blade.castShadow = false;
+    }
+    add(rotor, .125, .125, .055, C.black, 0, 0, .025);
+    return rotor;
+  });
 
   /* ---------- clock ---------- */
   (function buildClock() {
@@ -236,7 +322,7 @@
 
   /* ---------- wall shelf ---------- */
   (function buildShelf() {
-    const g = group("Shelf · Books & plant");
+    const g = group("Bookshelf");
     add(g, 1.6, 0.1, 0.55, C.wood, -2.2, 2.35, -H + 0.32);
     add(g, 0.1, 0.3, 0.4, C.woodDark, -2.95, 2.2, -H + 0.32);
     add(g, 0.1, 0.3, 0.4, C.woodDark, -1.45, 2.2, -H + 0.32);
@@ -269,8 +355,10 @@
   })();
 
   /* ---------- desk ---------- */
+  let lampPanel, bulbMesh;
   const typing = { hands: [], head: null, screen: null };
-  const lampLight = new THREE.PointLight(0xffa552, 2.9, 9, 2);
+  const keys = new Map();
+  const lampLight = new THREE.PointLight(0xffdfc5, 1.55, 4.5, 2);
   const glowTex = texture(64, 64, function (ctx, w, h) {
     const grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     grad.addColorStop(0, "rgba(255,214,150,0.95)");
@@ -282,15 +370,16 @@
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42
   }));
-  glow.scale.set(2.1, 2.1, 1);
-  glow.position.set(0.4, 1.92, -2.6);
-  scene.add(glow);
+  glow.scale.set(1.25, 1.25, 1);
+  glow.position.set(0.42, 1.98, -2.68);
+  glow.raycast = () => {};
   (function buildDesk() {
-    const g = group("Desk · Study setup");
+    const g = group("Gaming desk");
     const x = -0.5;
     const z = -2.55;
-    add(g, 2.9, 0.16, 1.35, C.wood, x, 1.02, z);
-    add(g, 2.96, 0.06, 1.41, C.woodLight, x, 1.11, z);
+    add(g, 3.72, 0.16, 1.35, C.wood, x, 1.02, z);
+    add(g, 3.76, 0.06, 1.41, 0x22223c, x, 1.11, z);
+    softStrip(g, 3.64, .045, x, .93, -1.91);
     [[-1.3, -0.55], [-1.3, 0.55], [1.3, -0.55], [1.3, 0.55]].forEach(function (p) {
       add(g, 0.14, 1.0, 0.14, C.woodDark, x + p[0], 0.5, z + p[1]);
     });
@@ -298,11 +387,28 @@
 
     // laptop
     const laptop = new THREE.Group();
-    laptop.position.set(-0.06, 1.14, -2.6);
-    laptop.rotation.y = -0.28;
+    laptop.position.set(workstationX, 1.14 + .035 * 1.22, -2.48);
+    laptop.userData.label = "Laptop";
     g.add(laptop);
     add(laptop, 0.98, 0.07, 0.66, 0x2a2b33, 0, 0, 0);
     add(laptop, 0.9, 0.03, 0.5, 0x111218, 0, 0.04, 0.02);
+    const rows = ["qwertyuiop", "asdfghjkl;", "zxcvbnm,./"];
+    function addKey(char, x, z, width, color) {
+      const mesh = led(laptop, width, .018, .062, color, x, .064, z);
+      keys.set(char, { mesh, x: x * 1.22, z: laptop.position.z + z * 1.22 });
+    }
+    rows.forEach((row, i) => {
+      [...row].forEach((char, j) => {
+        addKey(char, (j - 4.5) * .081, -.106 + i * .078, .068, [ice, violet, pink][i]);
+      });
+    });
+    addKey(" ", -.05, .15, .36, violet);
+    addKey("Enter", .32, .15, .16, ice);
+    addKey("0", .35, -.19, .068, ice);
+    addKey("=", .43, -.19, .068, ice);
+    addKey('"', .43, -.028, .068, violet);
+    addKey("{", .43, -.106, .068, ice);
+    const shifted = { ":": ";", "+": "=", "}": "{", "(": "0", ")": "0" };
     add(laptop, 0.98, 0.62, 0.07, 0x2a2b33, 0, 0.34, -0.34);
     const screenTex = (function () {
       const c = document.createElement("canvas");
@@ -320,7 +426,7 @@
       return tex;
     })();
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.5), new THREE.MeshBasicMaterial({ map: screenTex }));
-    screen.position.set(0, 0.34, -0.26);
+    screen.position.set(0, 0.34, -0.303);
     screen.renderOrder = 2;
     laptop.add(screen);
     laptop.scale.setScalar(1.22);
@@ -329,113 +435,103 @@
     screenLight.position.set(0, 0.34, -0.05);
     laptop.add(screenLight);
 
-    /* --- live "typing" terminal on the laptop screen --- */
-    // The screen is only ~35 CSS px wide in the diorama, so instead of tiny
-    // unreadable glyphs we draw chunky code "bars" that grow as they are typed.
-    // Each line is a row of segments; segments are revealed left to right.
-    const CODE = [
-      { indent: 0, segs: [1.5, 0.7, 1.1, 0.5] },
-      { indent: 0, segs: [0.9, 1.4, 0.6] },
-      { indent: 1, segs: [1.2, 0.5, 0.9] },
-      { indent: 1, segs: [0.8, 1.1, 0.7, 0.4] },
-      { indent: 0, segs: [1.3, 0.6] },
-      { indent: 0, segs: [0.6, 1.0, 0.9] },
-      { indent: 1, segs: [1.1, 0.7, 0.5] },
-      { indent: 0, segs: [0.7, 1.2, 0.6] }
+    const code = [
+      "const room = {", '  name: "RoKost",', '  theme: "night",',
+      "  stars: 0", "};", "", "function collect() {", "  room.stars++;",
+      "  draw(room);", "}", "", "draw(room);"
     ];
-    CODE.forEach(function (line) {
-      line.total = line.segs.reduce(function (a, b) { return a + b; }, 0);
-    });
-    const typed = { line: 4, char: 2.2, hold: 0, blink: 0, cursorOn: true };
-
-    const SEG_COLORS = ["#8fe3ff", "#b9a6ff", "#ffd968", "#8ce29a", "#7ec8ff"];
-    const UNIT = 17;
-    const GAP = 5;
-    const BAR_H = 6;
-
+    const typed = { line: 2, column: 2, blink: 0, cursor: true };
+    const palette = ["#9bdeff", "#cbb1ff", "#ffe297", "#84efd5"];
     function drawScreen() {
       const ctx = screenTex.userData.ctx;
-      const w = 128;
-      const h = 80;
       ctx.fillStyle = "#0b1428";
-      ctx.fillRect(0, 0, w, h);
-      // window chrome
-      ctx.fillStyle = "#16233f";
-      ctx.fillRect(0, 0, w, 11);
-      ctx.fillStyle = "#ff6b57"; ctx.fillRect(5, 4, 4, 4);
-      ctx.fillStyle = "#f5c94b"; ctx.fillRect(11, 4, 4, 4);
-      ctx.fillStyle = "#4fd3c4"; ctx.fillRect(17, 4, 4, 4);
-      // scanlines
-      ctx.fillStyle = "rgba(120,190,255,0.05)";
-      for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
-
-      const lineH = 11;
-      const top = 19;
-      const maxLines = 5;
-      const first = Math.max(0, typed.line - maxLines + 1);
-
+      ctx.fillRect(0, 0, 128, 80);
+      ctx.fillStyle = "#1e2c48";
+      ctx.fillRect(0, 0, 128, 11);
+      ["#ff716a", "#ffda64", "#4fd3c4"].forEach((color, i) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(5 + i*6, 4, 4, 4);
+      });
+      ctx.font = "bold 9px monospace";
+      ctx.fillStyle = "#e6edff";
+      ctx.fillText("room.js", 32, 9);
+      const first = Math.max(0, typed.line - 4);
       for (let i = first; i <= typed.line; i++) {
-        const line = CODE[i];
-        const isCurrent = i === typed.line;
-        const y = top + (i - first) * lineH;
-        // line-number gutter
-        ctx.fillStyle = "rgba(140,170,220,0.22)";
-        ctx.fillRect(6, y + 1, 3, 4);
-        const shown = isCurrent ? typed.char : line.total;
-        let x = 14 + line.indent * 9;
-        let remaining = shown;
-        for (let s = 0; s < line.segs.length && remaining > 0; s++) {
-          const len = Math.min(line.segs[s], remaining);
-          remaining -= line.segs[s];
-          ctx.fillStyle = SEG_COLORS[s % SEG_COLORS.length];
-          ctx.globalAlpha = isCurrent ? 1 : 0.34;
-          ctx.fillRect(x, y, len * UNIT, BAR_H);
-          ctx.globalAlpha = 1;
-          x += line.segs[s] * UNIT + GAP;
+        const y = 23 + (i - first) * 13;
+        const current = i === typed.line;
+        const text = current ? code[i].slice(0, typed.column) : code[i];
+        if (current) {
+          ctx.fillStyle = "#213154";
+          ctx.fillRect(0, y - 10, 128, 13);
         }
-        // blinking caret at the end of the current line
-        if (isCurrent && typed.cursorOn) {
-          ctx.fillStyle = "#ffd968";
-          ctx.fillRect(x + 1, y - 1, 5, BAR_H + 2);
+        ctx.fillStyle = "#7081ad";
+        ctx.fillText(String(i + 1), 1, y);
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fillText(text, 14, y);
+        if (current && typed.cursor) {
+          ctx.fillStyle = "#ffdd83";
+          ctx.fillRect(15 + ctx.measureText(text).width, y - 8, 2, 10);
         }
       }
-
-      // progress bar
-      const progress = Math.min(1, (typed.line + typed.char / Math.max(1, CODE[typed.line].total)) / CODE.length);
-      ctx.fillStyle = "rgba(255,255,255,0.14)";
-      ctx.fillRect(14, h - 9, 70, 4);
-      ctx.fillStyle = "#f5c94b";
-      ctx.fillRect(14, h - 9, 70 * progress, 4);
       screenTex.needsUpdate = true;
     }
 
+    // Each stroke has a reach, a single key contact, then a release.
+    let stroke = null;
+    let delay = .25;
     function updateTyping(delta) {
       typed.blink += delta;
-      if (typed.blink > 0.42) {
+      if (typed.blink >= .45) {
         typed.blink = 0;
-        typed.cursorOn = !typed.cursorOn;
+        typed.cursor = !typed.cursor;
+        drawScreen();
       }
-      const line = CODE[typed.line];
-      if (typed.char < line.total) {
-        typed.hold += delta;
-        const speed = 0.05;
-        while (typed.hold > speed && typed.char < line.total) {
-          typed.hold -= speed;
-          typed.char += 0.5;
-        }
-      } else {
-        typed.hold += delta;
-        if (typed.hold > 0.6) {
-          typed.hold = 0;
-          typed.line = (typed.line + 1) % CODE.length;
-          typed.char = 0;
-        }
+      if (!stroke) {
+        delay -= delta;
+        if (delay > 0) return;
+        const char = code[typed.line][typed.column];
+        const key = keys.get(shifted[char] || char?.toLowerCase() || "Enter");
+        const hand = typing.hands[key.x < 0 ? 0 : 1];
+        const finger = hand.fingers[key.x < hand.restX ? 0 : 1];
+        stroke = { key, hand, finger, time: 0, duration: .14 + Math.random() * .09, hit: false };
       }
-      drawScreen();
+      const s = stroke;
+      s.time += delta;
+      const p = Math.min(1, s.time / s.duration);
+      const reach = Math.sin(Math.min(1, p * 2.5, (1 - p) * 2.5) * Math.PI / 2);
+      const press = Math.max(0, Math.min(1, 1.4 - Math.abs(p - .5) * 4));
+      const { hand, key, finger } = s;
+      hand.arm.position.x += (key.x - hand.restX - finger.position.x) * reach;
+      hand.arm.position.z += (key.z + .44 - hand.arm.position.z) * reach;
+      hand.arm.rotation.x -= .048 * press;
+      finger.rotation.x = -.32 * press;
+      key.mesh.position.y = .064 - .009 * press;
+      if (!s.hit && p >= .5) {
+        s.hit = true;
+        if (typed.column === code[typed.line].length) {
+          typed.line = (typed.line + 1) % code.length;
+          typed.column = code[typed.line].search(/\S/);
+          if (typed.column < 0) typed.column = 0;
+        } else {
+          typed.column++;
+        }
+        typed.blink = 0;
+        typed.cursor = true;
+        drawScreen();
+      }
+      if (p === 1) {
+        delay = typed.column === code[typed.line].length
+          ? .32 + Math.random() * .47 : Math.random() < .12 ? .18 : 0;
+        stroke = null;
+      }
     }
-
     drawScreen();
     typing.screen = updateTyping;
+    typing.pause = () => {
+      if (stroke) stroke.key.mesh.position.y = .064;
+      stroke = null;
+      delay = .25;
+    };
 
     // books
     add(g, 0.58, 0.09, 0.42, C.navy, 0.9, 1.16, -2.75);
@@ -450,17 +546,19 @@
     add(g, 0.05, 0.3, 0.05, C.red, -1.5, 1.43, -2.82);
 
     // small plant on desk
-    add(g, 0.24, 0.2, 0.24, C.terracotta, 1.15, 1.21, -2.2);
-    add(g, 0.26, 0.12, 0.26, C.green, 1.15, 1.37, -2.2);
-    add(g, 0.12, 0.16, 0.12, C.greenDark, 1.15, 1.5, -2.2);
+    add(g, 0.24, 0.2, 0.24, C.terracotta, -1.62, 1.21, -2.2);
+    add(g, 0.26, 0.12, 0.26, C.green, -1.62, 1.37, -2.2);
+    add(g, 0.12, 0.16, 0.12, C.greenDark, -1.62, 1.5, -2.2);
 
     // lamp
-    const lamp = group("Lamp · Warm desk light");
+    const lamp = group("Lamp");
     add(lamp, 0.4, 0.09, 0.4, 0x24242c, 1.02, 1.19, -2.95);
+    lamp.position.x = .38;
+    lamp.add(glow);
     add(lamp, 0.09, 1.16, 0.09, 0x24242c, 1.02, 1.8, -2.95);
     add(lamp, 0.7, 0.09, 0.09, 0x24242c, 0.72, 2.32, -2.95);
     add(lamp, 0.38, 0.3, 0.34, 0x24242c, 0.42, 2.24, -2.88);
-    add(lamp, 0.3, 0.06, 0.26, 0xffd79a, 0.42, 2.09, -2.86, { emissive: 0xffb163, emissiveIntensity: 1.4 });
+    lampPanel = add(lamp, 0.3, 0.06, 0.26, 0xffd79a, 0.42, 2.09, -2.86, { emissive: 0xffb163, emissiveIntensity: 1.4 });
     lampLight.position.set(0.47, 1.94, -2.62);
     lampLight.castShadow = true;
     lampLight.shadow.mapSize.width = 1024;
@@ -470,23 +568,39 @@
     lamp.add(lampLight);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe0a8 }));
     bulb.position.set(0.42, 2.08, -2.86);
+    bulbMesh = bulb;
     lamp.add(bulb);
   })();
 
   /* ---------- chair + student ---------- */
+  const bodyPivot = group("Student", workstationX, .76, -1.74);
+  const student = new THREE.Group();
+  student.position.set(-workstationX, -.76, 1.74);
+  bodyPivot.add(student);
+  const chair = group("Chair");
+  const legs = [];
+  const thigh = .42, shin = .43;
+  const eyes = [];
+  bodyPivot.rotation.order = "YXZ";
   (function buildStudent() {
-    const g = group("Student · Focus mode");
-    const x = -0.3;
+    let g = chair;
+    const x = workstationX;
     const z = -1.72;
 
-    // chair: low backrest so the torso and typing arms stay visible
-    add(g, 0.8, 0.1, 0.8, C.woodDark, x, 0.66, z);
-    add(g, 0.66, 0.26, 0.1, C.wood, x, 0.86, z + 0.34);
+    // Racing seat with illuminated side bolsters
+    add(g, .87, .16, .8, 0x181931, x, .66, z);
+    add(g, .7, .95, .16, 0x161628, x, 1.13, z + .34);
+    add(g, .54, .26, .19, 0x34304d, x, 1.67, z + .34);
+    for (const side of [-1, 1]) {
+      add(g, .09, .88, .2, 0x8051d5, x + side*.35, 1.17, z + .34);
+      led(g, .042, .62, .04, ice, x + side*.28, 1.18, z + .43);
+    }
     [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]].forEach(function (p) {
       add(g, 0.1, 0.62, 0.1, C.woodDark, x + p[0], 0.32, z + p[1]);
     });
 
     // torso
+    g = student;
     add(g, 0.58, 0.28, 0.46, C.jeans, x, 0.84, z - 0.02);
     add(g, 0.62, 0.7, 0.42, C.shirt, x, 1.32, z - 0.04);
     add(g, 0.62, 0.1, 0.44, C.navy, x, 1.6, z - 0.04);
@@ -498,6 +612,9 @@
     head.position.set(x, 1.72, z - 0.04);
     g.add(head);
     add(head, 0.44, 0.42, 0.4, C.skin, 0, 0.15, 0);
+    for (const side of [-1, 1]) {
+      eyes.push(add(head, .046, .065, .018, C.black, side * .09, .15, -.204));
+    }
     // hair wraps top, back and sides (we mostly see him from behind)
     add(head, 0.5, 0.15, 0.44, C.hair, 0, 0.37, 0.01);
     add(head, 0.5, 0.32, 0.15, C.hair, 0, 0.2, 0.14);
@@ -505,42 +622,46 @@
     add(head, 0.13, 0.3, 0.4, C.hair, 0.215, 0.22, 0);
     typing.head = head;
 
-    // upper arms (shoulder → elbow)
-    [-1, 1].forEach(function (side) {
-      const upper = add(g, 0.16, 0.32, 0.16, C.shirt, x + side * 0.34, 1.42, z - 0.14);
-      upper.rotation.x = 0.34;
-    });
-
-    // forearms + hands, pivoting at the elbow so the fingers tap the keys
-    [-1, 1].forEach(function (side, i) {
+    // Fingertips pivot independently; sleeves follow the moving elbows.
+    [-1, 1].forEach(side => {
+      const shoulder = new THREE.Vector3(x + side * .34, 1.56, z - .11);
+      const upper = add(g, .16, 1, .16, C.shirt, 0, 0, 0);
       const arm = new THREE.Group();
-      arm.position.set(x + side * 0.26, 1.26, z - 0.36);
+      const restX = side * .24;
+      arm.position.set(x + restX, 1.37, z - .36);
       g.add(arm);
-      // forearm reaching forward and down onto the keyboard
-      add(arm, 0.12, 0.12, 0.32, C.skin, 0, -0.05, -0.17);
-      add(arm, 0.14, 0.07, 0.16, C.skin, 0, -0.1, -0.36);
-      // finger blocks resting on the keys
-      add(arm, 0.05, 0.04, 0.1, C.skin, -0.036, -0.115, -0.44);
-      add(arm, 0.05, 0.04, 0.1, C.skin, 0.036, -0.115, -0.44);
-      arm.rotation.x = 0.06;
-      arm.userData.phase = i * Math.PI;
-      arm.userData.rest = 0.06;
-      arm.userData.baseY = 1.26;
-      typing.hands.push(arm);
+      add(arm, .12, .12, .29, C.skin, 0, -.028, -.14);
+      add(arm, .165, .075, .14, C.skin, 0, -.046, -.295);
+      const fingers = [-.043, .043].map(offset => {
+        const joint = new THREE.Group();
+        joint.position.set(offset, -.045, -.35);
+        arm.add(joint);
+        add(joint, .065, .04, .105, C.skin, 0, 0, -.055);
+        return joint;
+      });
+      typing.hands.push({ arm, upper, shoulder, fingers, restX, rest: arm.position.clone() });
     });
 
-    // legs
-    add(g, 0.24, 0.2, 0.58, C.jeans, x - 0.16, 0.74, z - 0.3);
-    add(g, 0.24, 0.2, 0.58, C.jeans, x + 0.16, 0.74, z - 0.3);
-    add(g, 0.22, 0.52, 0.22, C.jeans, x - 0.16, 0.42, z - 0.58);
-    add(g, 0.22, 0.52, 0.22, C.jeans, x + 0.16, 0.42, z - 0.58);
-    add(g, 0.24, 0.12, 0.32, C.black, x - 0.16, 0.16, z - 0.66);
-    add(g, 0.24, 0.12, 0.32, C.black, x + 0.16, 0.16, z - 0.66);
+    for (const side of [-1, 1]) {
+      const hip = new THREE.Group();
+      hip.position.set(x + side * .16, .76, z - .02);
+      g.add(hip);
+      const knee = new THREE.Group();
+      knee.position.z = -thigh;
+      hip.add(knee);
+      add(hip, .24, .21, thigh + .035, C.jeans, 0, 0, -thigh / 2);
+      add(knee, .22, shin, .22, C.jeans, 0, -shin / 2, 0);
+      const shoe = new THREE.Group();
+      shoe.position.y = -shin;
+      knee.add(shoe);
+      add(shoe, .24, .12, .3, C.black, 0, 0, -.06);
+      legs.push({ hip, knee, shoe });
+    }
   })();
 
   /* ---------- bed ---------- */
   (function buildBed() {
-    const g = group("Bed · Single");
+    const g = group("Bed");
     const x = -2.7;
     const z = 1.65;
     add(g, 1.66, 0.46, 2.95, C.wood, x, 0.34, z);
@@ -553,9 +674,18 @@
   })();
 
   /* ---------- rug ---------- */
-  add(room, 3.0, 0.05, 2.7, C.navyDark, -0.4, 0.16, -1.5);
-  add(room, 2.62, 0.06, 2.32, C.navy, -0.4, 0.17, -1.5);
-  add(room, 2.0, 0.07, 1.7, C.navyLight, -0.4, 0.18, -1.5);
+  const rug = group("Arcade", .32, .16, .65);
+  add(rug, 3.9, .04, 3.7, C.navyDark, 0, 0, 0);
+  add(rug, 3.68, .02, 3.48, 0x9949cf, 0, .025, 0);
+  add(rug, 3.52, .02, 3.32, 0x262353, 0, .04, 0);
+  // Stacked pixel chevrons woven into the carpet.
+  for (let row = 0; row < 3; row++) {
+    const color = [ice, violet, pink][row];
+    for (let i = -4; i <= 4; i++) {
+      add(rug, .22, .015, .28, color, i*.22, .057, row*.48 + Math.abs(i)*.14 - .76,
+        { emissive: color, emissiveIntensity: .35 });
+    }
+  }
 
   /* ---------- drawer unit + alarm clock ---------- */
   (function buildDrawer() {
@@ -585,6 +715,193 @@
     add(g, 0.24, 0.22, 0.24, C.green, x + 0.02, 1.52, z - 0.05);
   })();
 
+  const signName = "Asastra";
+  const sign = group(signName, 0, WALL_H + .13, -3.38);
+  function signColor(index, reversed = false) {
+    const t = index / (signName.length - 1);
+    return new THREE.Color(0x8044eb).lerp(new THREE.Color(0xe4bcff), reversed ? 1 - t : t).getHex();
+  }
+  // Hand-drawn centerlines with rounded ends, measured in pen units.
+  const bowl = [[5,5],[3.4,6],[1.3,5.4],[0,3],[.5,.6],[2,0],[4,1],[5,3],[5,6]];
+  const strokes = {
+    A: [9, [[0,0],[2,5.5],[4,9.6],[5,9.6],[7,4],[8,0]], [[1.4,3.5],[6.7,3.5]]],
+    d: [7, bowl, [[5,10],[5,1.5],[5.3,.3],[6,0]]],
+    i: [3, [[.5,6],[.5,1],[1.3,0]], [[.5,8.7]]],
+    t: [5, [[1.6,8.6],[1.6,2],[2,.4],[3,0],[4,.4]], [[0,5.8],[3.9,5.8]]],
+    " ": [3],
+    s: [6, [[4.4,5.4],[2.8,6],[.9,5.6],[.3,4.5],[1.1,3.6],[3.8,2.6],[4.5,1.5],[3.6,.3],[1.5,0],[0,.7]]],
+    a: [7, bowl, [[5,6],[5,1.3],[5.8,0]]],
+    p: [7, [[0,-3],[0,6]], [[0,3],[1.2,5.3],[3.3,6],[5,5],[5.3,2.6],[4,.4],[1.8,0],[0,1.5]]],
+    u: [7, [[0,6],[0,1.9],[.8,.3],[2.6,0],[4.5,1.4],[5,3],[5,6]], [[5,5.9],[5,0]]],
+    r: [5, [[0,0],[0,6]], [[0,2.7],[1,5],[2.5,6],[4,5.8]]]
+  };
+  const chars = [...signName];
+  const width = chars.reduce((sum, char) => sum + strokes[char][0] + .85, 0);
+  const unit = Math.min(.108, 7.9 / width);
+  const cap = new THREE.SphereGeometry(.72, 10, 8);
+  let cursor = -width / 2;
+  const letters = chars.map((char, i) => {
+    const [advance, ...paths] = strokes[char];
+    const letter = new THREE.Group();
+    letter.position.x = cursor * unit;
+    cursor += advance + .85;
+    if (!paths.length) return null;
+    letter.scale.setScalar(unit);
+    letter.userData.charIndex = i;
+    sign.add(letter);
+    const color = signColor(i);
+    const ink = mat(color, { emissive: color, emissiveIntensity: .55 });
+    for (const path of paths) {
+      const points = path.map(([x, y]) => new THREE.Vector3(x + .14 * y, y, 0));
+      if (points.length > 1) {
+        const curve = new THREE.CatmullRomCurve3(points);
+        letter.add(new THREE.Mesh(new THREE.TubeGeometry(curve, points.length * 6, .72, 10), ink));
+      }
+      const ends = points.length === 1 ? points : [points[0], points[points.length - 1]];
+      for (const point of ends) {
+        const tip = new THREE.Mesh(cap, ink);
+        tip.position.copy(point);
+        letter.add(tip);
+      }
+    }
+    return letter;
+  }).filter(Boolean);
+  let bounce = 0;
+  function paintSign(offset) {
+    letters.forEach(letter => {
+      const color = signColor(letter.userData.charIndex, offset % 2 === 1);
+      letter.children.forEach(block => {
+        block.material = mat(color, { emissive: color, emissiveIntensity: .55 });
+      });
+    });
+  }
+
+  const props = new THREE.Group();
+  student.add(props);
+  const book = new THREE.Group();
+  const mug = new THREE.Group();
+  props.add(book, mug);
+  book.position.set(-.3, 1.53, -2.35);
+  book.rotation.x = -.45;
+  for (const side of [-1, 1]) {
+    add(book, .36, .46, .06, C.red, side * .18, 0, 0);
+    add(book, .32, .41, .05, C.paper, side * .18, 0, .05);
+    add(typing.head, .13, .26, .26, 0x2dd4bf, side * .31, .18, 0).name = "phones";
+  }
+  add(typing.head, .68, .07, .13, C.black, 0, .46, 0).name = "phones";
+  mug.position.set(.01, 1.69, -2.15);
+  add(mug, .25, .29, .25, C.gold, 0, 0, 0);
+  add(mug, .2, .02, .2, C.woodDark, 0, .145, 0);
+  add(mug, .09, .13, .08, C.gold, .16, 0, 0);
+  const quilt = add(group("Bed"), 1.28, .08, .28, C.navyLight, -2.7, .94, 2.88);
+  const pose = { reading: 0, coffee: 0, music: 0 };
+
+  const activities = ["TYPING", "SLEEPING", "READING", "DRINKING COFFEE", "LISTENING MUSIC"];
+  const activityLabel = document.getElementById("roomActivity");
+  const tripDuration = 8.35;
+  let activity = 0;
+  let elapsed = 0;
+  let trip = 0;
+  let walking = false;
+
+  function updateActivity() {
+    walking = trip !== (activity === 1 ? tripDuration : 0);
+    activityLabel.textContent = walking ? "WALKING" : activities[activity];
+    bodyPivot.userData.label = !walking && activity === 1 ? "Bed" : "Student";
+  }
+
+  function showActivity(index, instant = false) {
+    typing.pause();
+    activity = index % activities.length;
+    elapsed = 0;
+    if (instant || reducedMotion.matches) {
+      trip = activity === 1 ? tripDuration : 0;
+      pose.reading = pose.coffee = pose.music = 0;
+    }
+    updateActivity();
+  }
+  showActivity(0);
+
+  // A shared path lets a new destination reverse the trip at any point.
+  const smooth = THREE.MathUtils.smoothstep;
+  const halfPi = Math.PI / 2;
+  function moveStudent(delta) {
+    const outbound = activity === 1;
+    if (walking) {
+      const target = outbound ? tripDuration : 0;
+      trip = reducedMotion.matches ? target :
+        outbound ? Math.min(target, trip + delta) : Math.max(target, trip - delta);
+      if (trip === target) updateActivity();
+    }
+    const slide = smooth(trip, .12, .76);
+    const stand = smooth(trip, .66, 1.32);
+    const across = smooth(trip, 1.28, 2.44);
+    const along = smooth(trip, 2.02, 5.04);
+    const stride = smooth(trip, 1.22, 1.65) * (1 - smooth(trip, 4.52, 5.03));
+    const phase = (outbound ? 1 : -1) * (across * 3 + along * 7) * Math.PI;
+    const swing = Math.sin(phase) * stride;
+    const turn = smooth(trip, 1.13, 1.73);
+    const corner = smooth(trip, 2, 2.62);
+    const heading = outbound ? halfPi * (turn + corner) : -halfPi * (turn - corner);
+
+    // Back up to the mattress, sit, pivot the legs over the edge, then recline.
+    const approach = smooth(trip, 4.57, 5.25);
+    const sit = smooth(trip, 5.08, 5.76);
+    const scoot = smooth(trip, 5.92, 6.86);
+    const pivot = smooth(trip, 6.03, 6.97);
+    const recline = smooth(trip, 6.7, 7.8);
+    const settle = smooth(trip, 7.65, tripDuration);
+    const edgeTurn = smooth(trip, 4.45, 5.12);
+    const facing = outbound ? 3 * halfPi : -halfPi;
+    const yaw = heading + (facing - heading) * edgeTurn - halfPi * pivot;
+    const difference = yaw - bodyPivot.rotation.y;
+    bodyPivot.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) *
+      (walking ? 1 - Math.exp(-delta * 13) : 1);
+
+    chair.position.z = .84 * slide + .25 * stand;
+    const rugHeight = .07 * smooth(trip, 2.2, 2.72) * (1 - approach);
+    const walkingHeight = .14 + rugHeight + thigh + shin + .06 - .036 * swing * swing;
+    const seatedHeight = .76 + (.29 * sit) + .055 * Math.sin(scoot * Math.PI) + .12 * recline;
+    bodyPivot.position.set(
+      workstationX - 1.03 * across - .31 * approach - .43 * sit - .63 * scoot,
+      THREE.MathUtils.lerp(seatedHeight, walkingHeight, stand * (1 - sit)),
+      -1.74 + .84 * slide - .37 * stand + 2.91 * along + .2 * scoot
+    );
+    const lean = Math.sin(stand * Math.PI) + Math.sin(sit * Math.PI);
+    const pitch = -.17 * lean + .09 * Math.sin(scoot * Math.PI) + halfPi * recline;
+    bodyPivot.rotation.x = pitch;
+    bodyPivot.rotation.z = .04 * Math.cos(phase) * stride - .08 * Math.sin(scoot * Math.PI);
+
+    legs.forEach(({ hip, knee, shoe }, i) => {
+      const side = i === 0 ? -1 : 1;
+      const lift = Math.max(0, side * Math.cos(phase)) * stride;
+      const step = side * swing * .21;
+      // Solve the two leg segments from the ankle target, keeping the sole level.
+      const drop = walkingHeight - (.14 + rugHeight + .06) - .12 * lift;
+      const distance = Math.min(thigh + shin, Math.hypot(step, drop));
+      const bend = Math.acos(THREE.MathUtils.clamp(
+        (distance * distance - thigh * thigh - shin * shin) / (2 * thigh * shin), -1, 1));
+      const forward = Math.atan2(step, drop) + Math.atan2(shin * Math.sin(bend), thigh + shin * Math.cos(bend));
+      let thighAngle = THREE.MathUtils.lerp(-.31, forward - halfPi, stand);
+      let calfAngle = THREE.MathUtils.lerp(0, forward - bend, stand);
+      // The near leg follows the far leg a fraction of a second later.
+      const kneesUp = smooth(trip, 5.89 + i * .17, 6.46 + i * .17);
+      const extend = smooth(trip, 6.6 + i * .13, 7.64 + i * .13);
+      thighAngle = THREE.MathUtils.lerp(thighAngle, -.24 + .88 * kneesUp - .64 * extend, sit);
+      calfAngle = THREE.MathUtils.lerp(calfAngle, .85 * kneesUp + (halfPi - .85) * extend, sit);
+      hip.rotation.x = thighAngle - pitch;
+      knee.rotation.x = calfAngle - thighAngle;
+      shoe.rotation.x = -calfAngle * (1 - kneesUp) - .28 * lift;
+    });
+    const breath = reducedMotion.matches ? 0 : Math.sin(elapsed * 1.85);
+    quilt.scale.z = .28 + 1.64 * settle;
+    quilt.position.z = 3.02 - quilt.scale.z / 2;
+    quilt.scale.y = .08 + (.48 + .022 * breath) * settle;
+    quilt.position.y = .9 + quilt.scale.y / 2;
+    eyes.forEach(eye => { eye.scale.y = .065 - .056 * settle; });
+    return { lowerArms: smooth(trip, 0, .58), swing, sit, recline, settle, lean, breath };
+  }
+
   /* ---------- floating pixel stars ---------- */
   const stars = new THREE.Group();
   const starColors = [0xf2f4ff, 0xd7e2ff, 0xffe6b8];
@@ -605,7 +922,8 @@
   room.add(stars);
 
   /* ---------- lights ---------- */
-  scene.add(new THREE.HemisphereLight(0x8f9cc4, 0x1a1522, 0.34));
+  const ambient = new THREE.HemisphereLight(0xfff3ff, 0x736589, .75);
+  scene.add(ambient);
   scene.add(new THREE.AmbientLight(0x424a63, 0.26));
 
   const moonLight = new THREE.DirectionalLight(0x8ba2e6, 0.5);
@@ -623,31 +941,98 @@
   moonLight.shadow.bias = -0.0015;
   scene.add(moonLight);
 
-  const windowGlow = new THREE.PointLight(0x6f8ee0, 1.1, 8, 2);
+  const windowGlow = new THREE.PointLight(0xc3c8e5, 1.1, 5, 2);
   windowGlow.position.set(-3.0, 2.6, -1.5);
   scene.add(windowGlow);
 
-  const warmFill = new THREE.PointLight(0xffc98a, 0.5, 7, 2);
-  warmFill.position.set(0.2, 2.1, -1.0);
-  scene.add(warmFill);
+  const deskFill = new THREE.PointLight(lavender, 1, 3.6, 2);
+  deskFill.position.set(.32, 3.07, -2.98);
+  scene.add(deskFill);
+  const bedFill = new THREE.PointLight(lavender, 1, 4, 2);
+  bedFill.position.set(-2.96, 3.61, 1.94);
+  scene.add(bedFill);
+  const floorGlow = new THREE.PointLight(0x9860ef, 1, 3.3, 2);
+  floorGlow.position.set(.42, .65, -1.78);
+  scene.add(floorGlow);
+
+  const daylight = texture(128, 128, ctx => {
+    ctx.fillStyle = "#74caff";
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = "#fff4ac";
+    ctx.fillRect(85, 18, 22, 22);
+    ctx.fillStyle = "white";
+    ctx.fillRect(12, 40, 38, 9);
+    ctx.fillRect(22, 34, 17, 6);
+    ctx.fillStyle = "#65ab83";
+    for (let x = 0; x < 128; x += 16) ctx.fillRect(x, 94 + 9 * Math.sin(x), 16, 45);
+  });
+  function localDay() {
+    const hour = new Date().getHours();
+    return hour >= 6 && hour < 18;
+  }
+  let day;
+  let manual = false;
+  function setDay(value) {
+    day = value;
+    windowEl.classList.toggle("is-day", day);
+    document.getElementById("roomMode").textContent = day ? "DAY MODE" : "NIGHT MODE";
+    sky.map = day ? daylight : nightSky;
+    moonLight.color.set(day ? 0xfff6eb : 0xd5d8f0);
+    moonLight.intensity = day ? 1.1 : .68;
+    ambient.intensity = day ? 1.08 : .78;
+    windowGlow.intensity = day ? 1.35 : .8;
+    deskFill.intensity = day ? .95 : 1.5;
+    bedFill.intensity = day ? .85 : 1.28;
+    floorGlow.intensity = day ? .78 : 1.3;
+    washes.forEach(material => { material.opacity = day ? .23 : .38; });
+  }
+  setDay(localDay());
+  setInterval(() => {
+    if (!manual && day !== localDay()) setDay(localDay());
+  }, 60000);
+
+  function setLamp(on) {
+    lampLight.visible = glow.visible = bulbMesh.visible = on;
+    lampPanel.material.emissiveIntensity = on ? 1.4 : 0;
+  }
+
+  let signOffset = 0;
+  function interact(label) {
+    switch (label) {
+      case "Laptop": showActivity(0); break;
+      case "Bed": showActivity(1); break;
+      case "Bookshelf": showActivity(2); break;
+      case "Lamp": setLamp(!lampLight.visible); break;
+      case "Window":
+        manual = true;
+        setDay(!day);
+        break;
+      case signName:
+        bounce = 1;
+        paintSign(++signOffset);
+        break;
+      case "Student": showActivity(activity + 1); break;
+    }
+  }
 
   /* ---------- camera ---------- */
-  const aspectTarget = { height: 10.6, width: 12.8 };
+  const aspectTarget = { height: 11.6, width: 14.6 };
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  const target = new THREE.Vector3(0, 1.5, 0);
-  const view = { azimuth: 0.72, elevation: 0.62 };
-  const goal = { azimuth: 0.72, elevation: 0.62 };
-  const PRESETS = [
-    { azimuth: 0.72, elevation: 0.62 },
-    { azimuth: 1.32, elevation: 0.5 },
-    { azimuth: 0.16, elevation: 0.7 },
-    { azimuth: -0.62, elevation: 0.56 }
-  ];
-  let presetIndex = 0;
+  const target = new THREE.Vector3(0, 1.9, 0);
+  const initial = { azimuth: .62, elevation: .44 };
+  const view = { ...initial };
+  const goal = { ...initial };
   const distance = 22;
 
   function applyCamera() {
     const ce = Math.cos(view.elevation);
+    // Keep the platform and raised sign in view at steep angles.
+    const halfHeight = 3.55 * ce + 6.3 * Math.sin(view.elevation);
+    const zoom = Math.min(1, camera.top / halfHeight);
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
     camera.position.set(
       target.x + Math.sin(view.azimuth) * ce * distance,
       target.y + Math.sin(view.elevation) * distance,
@@ -701,13 +1086,8 @@
   let moved = 0;
   let lastX = 0;
   let lastY = 0;
-  let idle = 0;
-  const collected = new Set();
+  let collected = 0;
   let tooltipTimer = 0;
-  const allLabels = new Set();
-  room.traverse(function (node) {
-    if (node.userData && node.userData.label) allLabels.add(node.userData.label);
-  });
 
   function setStatus(message) {
     if (statusEl) statusEl.textContent = message;
@@ -725,11 +1105,7 @@
   }
 
   function updateStars() {
-    if (starCountEl) starCountEl.textContent = String(collected.size).padStart(2, "0");
-    if (hintEl) {
-      const labels = ["DESK", "LAMP", "BOOK", "POSTER"];
-      hintEl.innerHTML = "DRAG TO ROTATE <i aria-hidden=\"true\">|</i> CLICK OBJECTS <i aria-hidden=\"true\">|</i> " + labels.join(" · ");
-    }
+    starCountEl.textContent = String(collected);
   }
 
   function pick(event) {
@@ -740,6 +1116,11 @@
     const hits = raycaster.intersectObjects(room.children, true);
     for (let i = 0; i < hits.length; i++) {
       let node = hits[i].object;
+      let visible = true;
+      for (let part = node; part; part = part.parent) {
+        if (!part.visible) visible = false;
+      }
+      if (!visible) continue;
       while (node && node !== room) {
         if (node.userData && node.userData.label) {
           return { label: node.userData.label, point: hits[i].point };
@@ -755,7 +1136,6 @@
     moved = 0;
     lastX = event.clientX;
     lastY = event.clientY;
-    idle = 0;
     viewport.classList.add("is-dragging");
     if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
   });
@@ -769,7 +1149,6 @@
     moved += Math.abs(dx) + Math.abs(dy);
     goal.azimuth -= dx * 0.006;
     goal.elevation = Math.min(1.15, Math.max(0.24, goal.elevation + dy * 0.004));
-    idle = 0;
     if (reducedMotion.matches) {
       view.azimuth = goal.azimuth;
       view.elevation = goal.elevation;
@@ -783,10 +1162,11 @@
     if (canvas.releasePointerCapture && event.pointerId !== undefined) {
       try { canvas.releasePointerCapture(event.pointerId); } catch (error) { /* noop */ }
     }
-    if (moved < 7) {
+    if (event.type === "pointerup" && moved < 7) {
       const hit = pick(event);
       if (hit) {
-        collected.add(hit.label);
+        interact(hit.label);
+        collected++;
         updateStars();
         const p = hit.point.clone().project(camera);
         const rect = viewport.getBoundingClientRect();
@@ -795,13 +1175,12 @@
           rect.left + (p.x * 0.5 + 0.5) * rect.width,
           rect.top + (-p.y * 0.5 + 0.5) * rect.height
         );
-        setStatus(hit.label + " dipilih. " + collected.size + " dari " + allLabels.size + " objek ditemukan.");
+        setStatus(hit.label + " dipilih. " + collected + " bintang.");
       }
     }
   }
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
-  canvas.addEventListener("pointerleave", function (event) { if (dragging) endDrag(event); });
 
   // keyboard rotation
   viewport.tabIndex = 0;
@@ -813,7 +1192,6 @@
     else if (event.key === "ArrowDown") goal.elevation = Math.max(0.24, goal.elevation - 0.06);
     else return;
     event.preventDefault();
-    idle = 0;
   });
 
   if (pixelBtn) {
@@ -828,21 +1206,24 @@
 
   if (nextBtn) {
     nextBtn.addEventListener("click", function () {
-      presetIndex = (presetIndex + 1) % PRESETS.length;
-      goal.azimuth = PRESETS[presetIndex].azimuth;
-      goal.elevation = PRESETS[presetIndex].elevation;
-      idle = 0;
-      setStatus("Sudut pandang " + (presetIndex + 1) + " dari " + PRESETS.length + ".");
+      showActivity(activity + 1);
+      setStatus(activityLabel.textContent);
     });
   }
 
   if (resetBtn) {
     resetBtn.addEventListener("click", function () {
-      presetIndex = 0;
-      goal.azimuth = PRESETS[0].azimuth;
-      goal.elevation = PRESETS[0].elevation;
-      idle = 0;
-      setStatus("Sudut pandang kamar dikembalikan.");
+      Object.assign(goal, initial);
+      showActivity(0, true);
+      collected = bounce = signOffset = 0;
+      updateStars();
+      paintSign(0);
+      manual = false;
+      setDay(localDay());
+      setLamp(true);
+      tooltip.hidden = true;
+      if (pixelMode) pixelBtn.click();
+      setStatus("Kamar dan bintang direset.");
     });
   }
 
@@ -852,14 +1233,24 @@
   const clock = new THREE.Clock();
   let running = true;
 
+  const armAxis = new THREE.Vector3(0, 1, 0);
+  const sleeveDirection = new THREE.Vector3();
+  reducedMotion.addEventListener("change", typing.pause);
+
   function frame() {
     if (!running) return;
     const delta = Math.min(clock.getDelta(), 0.05);
-    idle += delta;
-
-    if (!dragging && !reducedMotion.matches && idle > 2.4) {
-      goal.azimuth += delta * 0.09;
+    if (!reducedMotion.matches) {
+      fans.forEach(fan => { fan.rotation.z -= delta * 2.8; });
     }
+    if (!walking) elapsed += delta;
+    if (elapsed >= 12 && !dragging) showActivity(activity + 1);
+    const { lowerArms, swing, sit, recline, settle, lean, breath } = moveStudent(delta);
+    bounce = Math.max(0, bounce - delta);
+    letters.forEach((letter, i) => {
+      const phase = Math.max(0, Math.min(1, (1 - bounce - i * .035) / .6));
+      letter.position.y = reducedMotion.matches ? 0 : Math.sin(phase * Math.PI) * .32;
+    });
 
     if (reducedMotion.matches) {
       view.azimuth = goal.azimuth;
@@ -870,24 +1261,50 @@
     }
     applyCamera();
 
-    stars.rotation.y += delta * 0.05;
+    if (!reducedMotion.matches) stars.rotation.y += delta * 0.05;
 
-    // typing animation: fingers tap, head bobs slightly, screen types out
-    if (typing.screen && !reducedMotion.matches) typing.screen(delta);
     const t = clock.elapsedTime;
-    for (let i = 0; i < typing.hands.length; i++) {
-      const arm = typing.hands[i];
-      const phase = t * 9 + arm.userData.phase;
-      const tap = Math.abs(Math.sin(phase));
-      const amount = reducedMotion.matches ? 0.03 : 0.14;
-      arm.rotation.x = arm.userData.rest + tap * amount;
-      arm.position.y = arm.userData.baseY - tap * 0.014;
-    }
-    if (typing.head) {
-      typing.head.rotation.x = reducedMotion.matches
-        ? 0.05
-        : 0.05 + Math.sin(t * 1.7) * 0.03;
-    }
+    const moving = !reducedMotion.matches;
+    const blend = moving ? 1 - Math.exp(-delta * 7) : 1;
+    const atDesk = !walking && activity !== 1;
+    pose.reading += (Number(atDesk && activity === 2) - pose.reading) * blend;
+    pose.music += (Number(atDesk && activity === 4) - pose.music) * blend;
+    const sip = moving ? smooth(Math.sin(elapsed * 1.42 - 1), -.5, .7) : 1;
+    pose.coffee += ((atDesk && activity === 3 ? .22 + .78 * sip : 0) - pose.coffee) * blend;
+    book.visible = pose.reading > .02;
+    book.position.y = 1.24 + pose.reading * (.29 + breath * .012);
+    book.rotation.x = -halfPi + pose.reading * 1.12;
+    mug.visible = pose.coffee > .015;
+    mug.position.set(.1 - .29 * pose.coffee, 1.29 + .41 * pose.coffee, -2.26 + .16 * pose.coffee);
+    mug.rotation.z = .28 * pose.coffee;
+    typing.head.children.forEach(part => {
+      if (part.name === "phones") part.visible = pose.music > .4;
+    });
+    typing.hands.forEach(({ arm, rest, fingers }, i) => {
+      arm.position.copy(rest);
+      const side = i === 0 ? -1 : 1;
+      const drinking = i === 1 ? pose.coffee : 0;
+      const seatedAngle = .99 * pose.reading + 1.47 * drinking - .25 * pose.music;
+      const brace = sit * (1 - recline);
+      arm.position.x += side * (.17 * lowerArms + .08 * brace) - .14 * drinking;
+      arm.position.y -= .13 * lowerArms;
+      arm.position.z += (.29 + side * swing * .1 + .16 * brace - .11 * recline) * lowerArms;
+      const relaxed = -1.33 - side * swing * .42 - .46 * brace + .28 * recline;
+      arm.rotation.x = THREE.MathUtils.lerp(seatedAngle, relaxed, lowerArms);
+      fingers.forEach(finger => { finger.rotation.x = 0; });
+    });
+    if (atDesk && activity === 0 && moving && pose.reading + pose.coffee + pose.music < .05) typing.screen(delta);
+    typing.hands.forEach(({ upper, shoulder, arm }) => {
+      sleeveDirection.subVectors(arm.position, shoulder);
+      upper.position.lerpVectors(shoulder, arm.position, .5);
+      upper.scale.y = sleeveDirection.length() + .07;
+      upper.quaternion.setFromUnitVectors(armAxis, sleeveDirection.normalize());
+    });
+    const glance = atDesk && activity === 0 && moving ? Math.pow(Math.max(0, Math.sin(t * 1.32)), 4) : 0;
+    typing.head.rotation.x = -.08 - glance * .2 - lean * .16 - .18 * pose.reading
+      + .16 * pose.coffee - .22 * (recline - settle) + breath * .016;
+    typing.head.rotation.z = (moving ? pose.music * Math.sin(t * 5) * .17 : 0) + .09 * settle;
+    typing.head.rotation.y = .12 * swing + .15 * settle;
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
