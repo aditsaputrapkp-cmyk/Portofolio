@@ -3,6 +3,14 @@
 // Tambahkan satu objek per website. Isi cover dengan lokasi screenshot jika tersedia.
 const projects = [
   {
+    title: "StegoFish",
+    description: "Aplikasi kriptografi yang menggabungkan Modified Blowfish dan steganografi Random LSB untuk mengenkripsi pesan dan menyembunyikannya dalam gambar. Dilengkapi dekripsi, evaluasi algoritma, dan perbandingan citra.",
+    url: "https://stegofish.vercel.app/",
+    repo: "https://github.com/zann06/TugasBesarKriptografi",
+    cover: "assets/stegofish-cover.svg",
+    tools: ["Python", "Flask", "NumPy", "Pillow", "Vercel"]
+  },
+  {
     title: "Untukmu",
     description: "Ruang digital bertema galaksi untuk menyimpan pesan pribadi, kenangan, dan doa.",
     url: "https://untukmu-sable.vercel.app/",
