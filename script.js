@@ -3,8 +3,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const menuToggle = document.getElementById("menuToggle");
   const navMenu = document.getElementById("navMenu");
-  const navLinks = [...document.querySelectorAll(".nav-link")];
-  const mobile = window.matchMedia("(max-width: 1099px)");
+  const mobile = window.matchMedia("(max-width: 859px)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const year = document.getElementById("currentYear");
   if (year) year.textContent = String(new Date().getFullYear());
@@ -32,9 +31,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (navMenu.classList.contains("open") && !event.target.closest(".header")) closeMenu();
     });
     function syncNavigationLayout() {
-      const cvLink = document.querySelector(".header-cv");
+      const themeButton = document.querySelector(".theme");
       if (mobile.matches) menuToggle.after(navMenu);
-      else if (cvLink) cvLink.before(navMenu);
+      else if (themeButton) themeButton.before(navMenu);
     }
     syncNavigationLayout();
     mobile.addEventListener("change", () => {
@@ -44,32 +43,36 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  document.querySelectorAll('a[href^="#"]').forEach(link => {
-    link.addEventListener("click", event => {
-      const id = link.getAttribute("href").slice(1);
-      const destination = document.getElementById(id);
-      if (!destination) return;
-      event.preventDefault();
-      const target = destination.querySelector("h1, h2") || destination;
-      closeMenu();
-      if (window.location.hash !== "#" + id) window.history.pushState(null, "", "#" + id);
-      destination.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
-      if (target.hasAttribute("tabindex")) target.focus({ preventScroll: true });
-    });
-  });
-
-  if ("IntersectionObserver" in window) {
-    const activeObserver = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting);
-      if (!visible.length) return;
-      const id = visible[visible.length - 1].target.id;
-      navLinks.forEach(link => {
-        if (link.getAttribute("href") === "#" + id) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      });
-    }, { rootMargin: "-15% 0px -65% 0px", threshold: 0 });
-    document.querySelectorAll("main section[id]").forEach(section => activeObserver.observe(section));
+  // Keep links shared before the move to separate pages working.
+  if (document.getElementById("home")) {
+    const legacyPages = new Map([
+      ["#about", "tentang.html"],
+      ["#experience", "pengalaman.html"],
+      ["#skills", "proyek.html"],
+      ["#projects", "proyek.html"],
+      ["#achievements", "achievement.html"],
+      ["#contact", "kontak.html"]
+    ]);
+    function redirectLegacyLink() {
+      const page = legacyPages.get(location.hash);
+      if (page) location.replace(page);
+    }
+    redirectLegacyLink();
+    window.addEventListener("hashchange", redirectLegacyLink);
   }
+
+  const theme = document.querySelector(".theme");
+  function applyTheme(light) {
+    document.documentElement.classList.toggle("light", light);
+    theme.textContent = light ? "☀" : "☾";
+    theme.setAttribute("aria-label", light ? "Gunakan tema gelap" : "Gunakan tema terang");
+  }
+  try { applyTheme(localStorage.getItem("adit-theme") === "light"); } catch {}
+  theme.addEventListener("click", () => {
+    const light = !document.documentElement.classList.contains("light");
+    applyTheme(light);
+    try { localStorage.setItem("adit-theme", light ? "light" : "dark"); } catch {}
+  });
 
   const belt = document.getElementById("toolBelt");
   const badge = document.getElementById("hangingBadge");
@@ -221,11 +224,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const state = card.querySelector(".certificate-state");
     if (record.file) {
       link.href = record.file;
+      card.querySelector(".certificate-preview").href = record.file;
       link.setAttribute("aria-label", "Lihat sertifikat: " + record.title);
       link.hidden = false;
       state.classList.add("is-available");
       state.lastChild.textContent = "Dokumen tersedia";
-      card.querySelector(".preview-caption").textContent = "Pratinjau menyusul";
+      card.querySelector(".preview-caption").textContent = "Pratinjau tidak tersedia";
     }
     const cover = card.querySelector(".certificate-cover");
     const placeholder = card.querySelector(".certificate-placeholder");
@@ -248,9 +252,9 @@ document.addEventListener("DOMContentLoaded", () => {
       card.hidden = category !== "all" && category !== card.dataset.category;
       if (!card.hidden) count++;
     });
-    if (archiveCount) archiveCount.textContent = String(count).padStart(2, "0") + " CATATAN";
+    if (archiveCount) archiveCount.textContent = String(count).padStart(2, "0") + " SERTIFIKAT";
     if (archiveEmpty) archiveEmpty.hidden = count !== 0;
-    if (archiveStatus) archiveStatus.textContent = count + " catatan ditampilkan untuk " + (control.dataset.filter === "all" ? "Semua." : control.textContent.trim() + ".");
+    if (archiveStatus) archiveStatus.textContent = count + " sertifikat ditampilkan untuk " + (control.dataset.filter === "all" ? "Semua." : control.textContent.trim() + ".");
   }));
 
 });
