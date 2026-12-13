@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#121220">
+  <meta name="description" content="Portofolio Adit Saputra, mahasiswa Teknik Informatika ITERA. Teknologi, sertifikat, dan kolaborasi.">
+  <title>Proyek — Adit Saputra</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="projects.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Langsung ke konten</a>
+  <header class="header" id="header">
+    <div class="container header-inner">
+      <a class="wordmark" href="index.html"><span aria-hidden="true">◆</span> Adit Saputra</a>
+      <nav class="nav-menu" id="navMenu" aria-label="Navigasi utama">
+        <a class="nav-link" href="index.html">Beranda</a>
+        <a class="nav-link" href="tentang.html">Tentang</a>
+        <a class="nav-link" aria-current="page" href="proyek.html">Proyek</a>
+        <a class="nav-link" href="achievement.html">Achievement</a>
+        <a class="nav-link" href="kontak.html">Kontak</a>
+      </nav>
+      <button class="theme" type="button" aria-label="Gunakan tema terang">☾</button>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Buka menu" hidden><span></span><span></span></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="section tools-section" id="projects" aria-labelledby="projects-title">
+      <div class="container">
+        <div class="section-heading tools-heading">
+          <span class="section-index"><span>02</span>PROYEK</span>
+          <h1 id="projects-title">Website <span>karya saya</span></h1>
+        </div>
+        <div class="project-list" id="projectList"></div>
+        <template id="projectTemplate">
+          <article class="project-card">
+            <div class="project-preview" aria-hidden="true"></div>
+            <div class="project-info">
+              <h2></h2>
+              <p></p>
+              <ul aria-label="Teknologi proyek"></ul>
+              <div class="project-actions">
+                <a class="button secondary" target="_blank" rel="noopener noreferrer">Live Demo <span aria-hidden="true">↗</span></a>
+                <a class="button project-source" target="_blank" rel="noopener noreferrer" hidden>Source Code <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+        </template>
+        <div class="belt-caption">
+          <h2>Tools yang saya gunakan</h2>
+          <button class="animation-control" id="motionToggle" type="button" aria-controls="toolBelt" hidden><svg  class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Jeda animasi</span></button>
+        </div>
+        <div class="tool-belt" id="toolBelt" aria-hidden="true"><div class="tool-track"><div class="tool-group">
+          <div class="tool-tile" title="C++"><span class="tool-image"><img src="assets/icons/cplusplus.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>C+</span></span></div>
+          <div class="tool-tile" title="Python"><span class="tool-image"><img src="assets/icons/python.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>Py</span></span></div>
+          <div class="tool-tile" title="Java"><span class="tool-image"><img src="assets/icons/java.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>Ja</span></span></div>
+          <div class="tool-tile" title="JavaScript"><span class="tool-image"><img src="assets/icons/javascript.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>Ja</span></span></div>
+          <div class="tool-tile" title="PHP"><span class="tool-image"><img src="assets/icons/php.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>PH</span></span></div>
+          <div class="tool-tile" title="HTML"><span class="tool-image"><img src="assets/icons/html5.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>HT</span></span></div>
+          <div class="tool-tile" title="CSS"><span class="tool-image"><img src="assets/icons/css3.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>CS</span></span></div>
+          <div class="tool-tile" title="Laravel"><span class="tool-image"><img src="assets/icons/laravel.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>La</span></span></div>
+          <div class="tool-tile" title="PostgreSQL"><span class="tool-image"><img src="assets/icons/postgresql.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>Po</span></span></div>
+          <div class="tool-tile" title="Docker"><span class="tool-image"><img src="assets/icons/docker.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>Do</span></span></div>
+          <div class="tool-tile" title="LaTeX"><span class="tool-image"><img src="assets/icons/latex.svg" alt="" width="52" height="52" loading="eager"><span class="tool-fallback" hidden>La</span></span></div></div></div></div>
+        <ul class="sr-only" aria-label="Teknologi dan perangkat yang digunakan"><li>C++</li><li>Python</li><li>Java</li><li>JavaScript</li><li>PHP</li><li>HTML</li><li>CSS</li><li>Laravel</li><li>PostgreSQL</li><li>Docker</li><li>LaTeX</li><li>Microsoft Word</li><li>Microsoft Excel</li></ul>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="container"><span>© <span id="currentYear">2026</span> Adit Saputra</span>
+      <a href="#header">Pangkalpinang · Indonesia ↑</a>
+    </div>
+  </footer>
+</body>
+</html>
