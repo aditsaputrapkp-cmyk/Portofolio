@@ -1,0 +1,61 @@
+"use strict";
+
+// Tambahkan satu objek per website. Isi cover dengan lokasi screenshot jika tersedia.
+const projects = [
+  {
+    title: "Untukmu",
+    description: "Ruang digital bertema galaksi untuk menyimpan pesan pribadi, kenangan, dan doa.",
+    url: "https://untukmu-sable.vercel.app/",
+    repo: "https://github.com/Project-Tim-A-Sosial-Kelompok-8/Untukmu",
+    cover: "assets/untukmu-cover.svg",
+    tools: ["Next.js", "React", "TypeScript", "React Three Fiber", "Vercel"]
+  },
+  {
+    title: "RoKost",
+    description: "Portofolio interaktif dengan kamar 3D. Putar kamar, pilih aktivitas karakter, dan kumpulkan bintang dari benda di dalamnya.",
+    url: "index.html",
+    cover: "",
+    tools: ["HTML", "CSS", "JavaScript", "Three.js"]
+  }
+];
+
+const list = document.getElementById("projectList");
+const template = document.getElementById("projectTemplate");
+for (const project of projects) {
+  const card = template.content.firstElementChild.cloneNode(true);
+  card.querySelector("h2").textContent = project.title;
+  card.querySelector("p").textContent = project.description;
+  const link = card.querySelector("a");
+  link.href = project.url;
+  link.setAttribute("aria-label", "Buka website " + project.title + " di tab baru");
+  if (project.repo) {
+    const source = card.querySelector(".project-source");
+    source.href = project.repo;
+    source.setAttribute("aria-label", "Source Code " + project.title + " di GitHub, tab baru");
+    source.hidden = false;
+  }
+  const preview = card.querySelector(".project-preview");
+  preview.textContent = project.title;
+  if (project.cover) {
+    const img = new Image();
+    img.alt = "";
+    img.onload = () => preview.replaceChildren(img);
+    img.src = project.cover;
+  } else if (project.url === "index.html") {
+    const frame = document.createElement("iframe");
+    frame.title = "Pratinjau RoKost";
+    frame.tabIndex = -1;
+    frame.inert = true;
+    frame.src = project.url;
+    preview.replaceChildren(frame);
+    new ResizeObserver(() => {
+      frame.style.transform = "scale(" + preview.clientWidth / 1280 + ")";
+    }).observe(preview);
+  }
+  for (const tool of project.tools || []) {
+    const tag = document.createElement("li");
+    tag.textContent = tool;
+    card.querySelector("ul").append(tag);
+  }
+  list.append(card);
+}
