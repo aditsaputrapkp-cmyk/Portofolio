@@ -573,7 +573,8 @@
   })();
 
   /* ---------- chair + student ---------- */
-  const bodyPivot = group("Student", workstationX, .76, -1.74);
+  const characterLabel = "Adit";
+  const bodyPivot = group(characterLabel, workstationX, .76, -1.74);
   const student = new THREE.Group();
   student.position.set(-workstationX, -.76, 1.74);
   bodyPivot.add(student);
@@ -937,7 +938,7 @@
   function updateActivity() {
     walking = trip !== (activity === 1 ? tripDuration : 0);
     activityLabel.textContent = walking ? "WALKING" : activities[activity];
-    bodyPivot.userData.label = !walking && activity === 1 ? "Bed" : "Student";
+    bodyPivot.userData.label = !walking && activity === 1 ? "Bed" : characterLabel;
   }
 
   function showActivity(index, instant = false) {
@@ -1147,7 +1148,7 @@
         bounce = 1;
         paintSign(++signOffset);
         break;
-      case "Student": showActivity(activity + 1); break;
+      case characterLabel: showActivity(activity + 1); break;
     }
   }
 
