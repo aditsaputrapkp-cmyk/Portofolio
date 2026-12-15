@@ -44,7 +44,7 @@
     navy: 0x41328b, navyDark: 0x171632, navyLight: 0x6965cd,
     green: 0x4f9a48, greenDark: 0x2f6b32, terracotta: 0xb4603a,
     cream: 0xf0e6d2, paper: 0xf6f1e4, black: 0x1b1a20, gold: 0xd8a53a,
-    skin: 0xc98b63, hair: 0x080808, shirt: 0x4b5631, lining: 0x2453be, jeans: 0x2f3550,
+    skin: 0xc98b63, hair: 0x080808, shirt: 0x315b2d, lining: 0x2453be, jeans: 0x1e1e1e,
     moon: 0xeaf2ff, neon: 0x63e07a, red: 0xc4483c
   };
 
@@ -601,21 +601,36 @@
 
     // torso
     g = student;
-    add(g, 0.58, 0.28, 0.46, C.jeans, x, 0.84, z - 0.02);
-    add(g, 0.62, 0.7, 0.42, C.shirt, x, 1.32, z - 0.04);
-    // HMIF field jacket. Front faces -Z; lining shows at the collar and opening.
-    const seam = 0x354127;
+    const denim = mat(C.jeans).clone();
+    denim.map = texture(32, 32, ctx => {
+      ctx.fillStyle = "#cacaca";
+      ctx.fillRect(0, 0, 32, 32);
+      for (let row = 0; row < 32; row++) {
+        for (let col = 0; col < 32; col++) {
+          const thread = (col + row) % 4;
+          if (thread === 0 || thread === 1) {
+            ctx.fillStyle = thread === 0 ? "#e3e3e3" : "#b2b2b2";
+            ctx.fillRect(col, row, 1, 1);
+          }
+        }
+      }
+    });
+    add(g, .52, .16, .41, C.jeans, x, .76, z - .02).material = denim;
+    add(g, .66, .97, .50, C.shirt, x, 1.185, z - .04);
+    // The jacket wraps around the hips, with the blue lining at the collar.
+    const seam = 0x243d24;
     const gold = 0xe7b846;
-    const frontZ = z - .258;
-    add(g, .63, .055, .44, seam, x, 1.005, z - .04);
+    const frontZ = z - .296;
+    add(g, .665, .041, .505, seam, x, .717, z - .04);
     add(g, .21, .075, .22, C.lining, x, 1.64, z - .035);
     for (const side of [-1, 1]) {
       const collar = add(g, .13, .13, .065, C.shirt, x + side * .12, 1.64, frontZ + .025);
       collar.rotation.z = side * .22;
-      add(g, .24, .036, .027, seam, x + side * .164, 1.255, frontZ);
-      add(g, .218, .16, .016, 0x505b35, x + side * .164, 1.165, frontZ - .004);
-      add(g, .235, .046, .03, C.shirt, x + side * .164, 1.245, frontZ - .018);
-      add(g, .19, .008, .009, seam, x + side * .164, 1.088, frontZ - .018);
+      add(g, .24, .036, .027, seam, x + side * .164, 1.185, frontZ);
+      add(g, .218, .18, .016, 0x365f30, x + side * .164, 1.085, frontZ - .004);
+      add(g, .235, .046, .03, C.shirt, x + side * .164, 1.175, frontZ - .018);
+      add(g, .19, .008, .009, seam, x + side * .164, .998, frontZ - .018);
+      add(g, .008, .57, .012, seam, x + side * .285, 1.035, frontZ);
     }
     const liningShape = new THREE.Shape();
     liningShape.moveTo(-.087, .17);
@@ -628,14 +643,14 @@
     lining.rotation.y = Math.PI;
     lining.position.set(x, 1.5, frontZ - .025);
     g.add(lining);
-    add(g, .045, .43, .026, seam, x, 1.216, frontZ - .02);
-    for (let i = 0; i < 3; i++) {
-      add(g, .022, .022, .014, 0x171b18, x, 1.09 + i * .13, frontZ - .04);
+    add(g, .052, .70, .026, seam, x, 1.066, frontZ - .02);
+    for (let i = 0; i < 5; i++) {
+      add(g, .022, .022, .014, 0x171b18, x, .78 + i * .147, frontZ - .04);
     }
     // Back yoke with the single gold stripe visible in the reference.
-    add(g, .60, .035, .015, gold, x, 1.48, z + .181);
-    add(g, .59, .009, .012, seam, x, 1.515, z + .18);
-    add(g, .009, .39, .012, seam, x, 1.25, z + .18);
+    add(g, .62, .035, .015, gold, x, 1.48, z + .214);
+    add(g, .61, .009, .012, seam, x, 1.515, z + .214);
+    add(g, .009, .71, .012, seam, x, 1.085, z + .214);
 
     // Use the actual photographed embroidery, upright, as a transparent decal.
     const emblemMaterial = new THREE.MeshLambertMaterial({
@@ -653,22 +668,55 @@
       emblemMaterial.opacity = 1;
       emblemMaterial.needsUpdate = true;
     });
-    add(g, 0.12, 0.14, 0.12, C.skin, x - 0.28, 1.86, z - 0.04);
-    add(g, 0.12, 0.14, 0.12, C.skin, x + 0.28, 1.86, z - 0.04);
+    add(g, .17, .13, .17, C.skin, x, 1.68, z - .04);
 
     // head pivots at the neck so it can nod while typing
     const head = new THREE.Group();
     head.position.set(x, 1.72, z - 0.04);
     g.add(head);
-    add(head, 0.44, 0.42, 0.4, C.skin, 0, 0.15, 0);
+    add(head, .44, .36, .40, C.skin, 0, .18, 0);
+    add(head, .37, .115, .365, C.skin, 0, -.008, -.01);
     for (const side of [-1, 1]) {
-      eyes.push(add(head, .046, .065, .018, C.black, side * .09, .15, -.204));
+      add(head, .052, .096, .09, C.skin, side * .226, .128, .02);
+      add(head, .014, .046, .049, 0xaa6c51, side * .254, .128, .016);
+      const brow = add(head, .077, .019, .014, C.hair, side * .101, .215, -.208);
+      brow.rotation.z = side * .11;
+      const eye = new THREE.Group();
+      eye.position.set(side * .102, .163, -.2);
+      head.add(eye);
+      add(eye, .074, .04, .014, 0xf6dbc5, 0, 0, -.008);
+      add(eye, .030, .036, .011, 0x33231f, 0, 0, -.017);
+      add(eye, .010, .010, .005, 0xfff5ed, -.007, .009, -.024);
+      add(eye, .076, .009, .016, C.hair, 0, .018, -.011);
+      eyes.push(eye);
     }
-    // hair wraps top, back and sides (we mostly see him from behind)
-    add(head, 0.5, 0.15, 0.44, C.hair, 0, 0.37, 0.01);
-    add(head, 0.5, 0.32, 0.15, C.hair, 0, 0.2, 0.14);
-    add(head, 0.13, 0.3, 0.4, C.hair, -0.215, 0.22, 0);
-    add(head, 0.13, 0.3, 0.4, C.hair, 0.215, 0.22, 0);
+    add(head, .051, .064, .042, 0xd89a70, 0, .104, -.211);
+    add(head, .085, .013, .015, 0x854b3e, 0, .038, -.205);
+    add(head, .051, .011, .014, 0xb8755d, 0, .024, -.204);
+
+    // Comma hair: a deep side part and an inward-curled lock over the forehead.
+    const crown = add(head, .48, .145, .40, C.hair, 0, .381, .017);
+    crown.rotation.z = .09;
+    add(head, .47, .27, .145, C.hair, 0, .25, .143);
+    for (const side of [-1, 1]) {
+      add(head, .075, .145, .29, C.hair, side * .211, .27, .038);
+    }
+    const fringeShape = new THREE.Shape();
+    fringeShape.moveTo(-.217, .353);
+    fringeShape.bezierCurveTo(-.18, .488, .045, .48, .153, .371);
+    fringeShape.bezierCurveTo(.23, .289, .177, .214, .083, .229);
+    fringeShape.bezierCurveTo(.142, .254, .121, .312, .048, .329);
+    fringeShape.bezierCurveTo(-.032, .349, -.09, .289, -.205, .277);
+    fringeShape.closePath();
+    const fringe = new THREE.Mesh(new THREE.ExtrudeGeometry(fringeShape, {
+      depth: .085, bevelEnabled: true, bevelSize: .009, bevelThickness: .008,
+      bevelSegments: 1, curveSegments: 8
+    }), mat(C.hair));
+    fringe.position.z = -.252;
+    fringe.castShadow = true;
+    head.add(fringe);
+    const part = add(head, .014, .015, .24, 0x29252a, .155, .455, .023);
+    part.rotation.y = -.24;
     typing.head = head;
 
     // Fingertips pivot independently; sleeves follow the moving elbows.
@@ -705,8 +753,12 @@
       const knee = new THREE.Group();
       knee.position.z = -thigh;
       hip.add(knee);
-      add(hip, .24, .21, thigh + .035, C.jeans, 0, 0, -thigh / 2);
-      add(knee, .22, shin, .22, C.jeans, 0, -shin / 2, 0);
+      add(hip, .24, .21, thigh + .035, C.jeans, 0, 0, -thigh / 2).material = denim;
+      add(knee, .22, shin, .22, C.jeans, 0, -shin / 2, 0).material = denim;
+      const stitching = 0x282828;
+      add(hip, .006, .012, thigh - .018, stitching, side * .12, 0, -thigh / 2);
+      add(knee, .006, shin - .03, .012, stitching, side * .11, -shin / 2, 0);
+      add(knee, .223, .024, .223, 0x1a1a1a, 0, -shin + .019, 0);
       const shoe = new THREE.Group();
       shoe.position.y = -shin;
       knee.add(shoe);
@@ -893,15 +945,17 @@
     const stand = smooth(trip, .66, 1.32);
     const across = smooth(trip, 1.28, 2.44);
     const along = smooth(trip, 2.02, 5.04);
-    const stride = smooth(trip, 1.22, 1.65) * (1 - smooth(trip, 4.52, 5.03));
-    const phase = (outbound ? 1 : -1) * (across * 3 + along * 7) * Math.PI;
+    const approach = smooth(trip, 4.57, 5.25);
+    const stride = smooth(trip, 1.28, 1.63) * (1 - smooth(trip, 4.79, 5.22));
+    const traveled = 1.03 * across + 2.91 * along + .31 * approach;
+    const phase = (outbound ? traveled : -traveled) * 2 * Math.PI / .78;
     const swing = Math.sin(phase) * stride;
+    const weightShift = Math.cos(phase) * stride;
     const turn = smooth(trip, 1.13, 1.73);
     const corner = smooth(trip, 2, 2.62);
     const heading = outbound ? halfPi * (turn + corner) : -halfPi * (turn - corner);
 
     // Back up to the mattress, sit, pivot the legs over the edge, then recline.
-    const approach = smooth(trip, 4.57, 5.25);
     const sit = smooth(trip, 5.08, 5.76);
     const scoot = smooth(trip, 5.92, 6.86);
     const pivot = smooth(trip, 6.03, 6.97);
@@ -916,22 +970,26 @@
 
     chair.position.z = .84 * slide + .25 * stand;
     const rugHeight = .07 * smooth(trip, 2.2, 2.72) * (1 - approach);
-    const walkingHeight = .14 + rugHeight + thigh + shin + .06 - .036 * swing * swing;
+    const walkingHeight = .14 + rugHeight + thigh + shin + .06
+      - stride * (.033 + .024 * Math.sin(phase) ** 2);
     const seatedHeight = .76 + (.29 * sit) + .055 * Math.sin(scoot * Math.PI) + .12 * recline;
+    const sway = .031 * weightShift;
+    const bodyYaw = bodyPivot.rotation.y;
     bodyPivot.position.set(
-      workstationX - 1.03 * across - .31 * approach - .43 * sit - .63 * scoot,
+      workstationX - 1.03 * across - .31 * approach - .43 * sit - .63 * scoot + sway * Math.cos(bodyYaw),
       THREE.MathUtils.lerp(seatedHeight, walkingHeight, stand * (1 - sit)),
-      -1.74 + .84 * slide - .37 * stand + 2.91 * along + .2 * scoot
+      -1.74 + .84 * slide - .37 * stand + 2.91 * along + .2 * scoot - sway * Math.sin(bodyYaw)
     );
     const lean = Math.sin(stand * Math.PI) + Math.sin(sit * Math.PI);
-    const pitch = -.17 * lean + .09 * Math.sin(scoot * Math.PI) + halfPi * recline;
+    const pitch = -.17 * lean + .09 * Math.sin(scoot * Math.PI) + halfPi * recline - .055 * stride;
     bodyPivot.rotation.x = pitch;
-    bodyPivot.rotation.z = .04 * Math.cos(phase) * stride - .08 * Math.sin(scoot * Math.PI);
+    bodyPivot.rotation.z = -.028 * weightShift - .08 * Math.sin(scoot * Math.PI);
 
     legs.forEach(({ hip, knee, shoe }, i) => {
       const side = i === 0 ? -1 : 1;
-      const lift = Math.max(0, side * Math.cos(phase)) * stride;
-      const step = side * swing * .21;
+      const swingProgress = Math.max(0, side * Math.cos(phase));
+      const lift = swingProgress ** 2 * stride;
+      const step = side * swing * .196;
       // Solve the two leg segments from the ankle target, keeping the sole level.
       const drop = walkingHeight - (.14 + rugHeight + .06) - .12 * lift;
       const distance = Math.min(thigh + shin, Math.hypot(step, drop));
@@ -947,15 +1005,15 @@
       calfAngle = THREE.MathUtils.lerp(calfAngle, .85 * kneesUp + (halfPi - .85) * extend, sit);
       hip.rotation.x = thighAngle - pitch;
       knee.rotation.x = calfAngle - thighAngle;
-      shoe.rotation.x = -calfAngle * (1 - kneesUp) - .28 * lift;
+      const footRoll = .31 * side * Math.sin(phase) * lift;
+      shoe.rotation.x = -calfAngle * (1 - kneesUp) + footRoll;
     });
     const breath = reducedMotion.matches ? 0 : Math.sin(elapsed * 1.85);
     quilt.scale.z = .28 + 1.64 * settle;
     quilt.position.z = 3.02 - quilt.scale.z / 2;
     quilt.scale.y = .08 + (.48 + .022 * breath) * settle;
     quilt.position.y = .9 + quilt.scale.y / 2;
-    eyes.forEach(eye => { eye.scale.y = .065 - .056 * settle; });
-    return { lowerArms: smooth(trip, 0, .58), swing, sit, recline, settle, lean, breath };
+    return { lowerArms: smooth(trip, 0, .58), swing, weightShift, sit, recline, settle, lean, breath };
   }
 
   /* ---------- floating pixel stars ---------- */
@@ -1301,7 +1359,7 @@
     }
     if (!walking) elapsed += delta;
     if (elapsed >= 12 && !dragging) showActivity(activity + 1);
-    const { lowerArms, swing, sit, recline, settle, lean, breath } = moveStudent(delta);
+    const { lowerArms, swing, weightShift, sit, recline, settle, lean, breath } = moveStudent(delta);
     bounce = Math.max(0, bounce - delta);
     letters.forEach((letter, i) => {
       const phase = Math.max(0, Math.min(1, (1 - bounce - i * .035) / .6));
@@ -1321,6 +1379,8 @@
 
     const t = clock.elapsedTime;
     const moving = !reducedMotion.matches;
+    const blink = moving ? Math.max(0, 1 - Math.abs((t % 4.7) - 4.27) / .10) : 0;
+    eyes.forEach(eye => { eye.scale.y = 1 - .88 * Math.max(blink, settle); });
     const blend = moving ? 1 - Math.exp(-delta * 7) : 1;
     const atDesk = !walking && activity !== 1;
     pose.reading += (Number(atDesk && activity === 2) - pose.reading) * blend;
@@ -1343,10 +1403,11 @@
       const seatedAngle = .99 * pose.reading + 1.47 * drinking - .25 * pose.music;
       const brace = sit * (1 - recline);
       arm.position.x += side * (.17 * lowerArms + .08 * brace) - .14 * drinking;
-      arm.position.y -= .13 * lowerArms;
-      arm.position.z += (.29 + side * swing * .1 + .16 * brace - .11 * recline) * lowerArms;
-      const relaxed = -1.33 - side * swing * .42 - .46 * brace + .28 * recline;
+      arm.position.y -= (.13 - .025 * Math.abs(swing)) * lowerArms;
+      arm.position.z += (.29 - side * swing * .15 + .16 * brace - .11 * recline) * lowerArms;
+      const relaxed = -1.32 - side * swing * .35 - .46 * brace + .28 * recline;
       arm.rotation.x = THREE.MathUtils.lerp(seatedAngle, relaxed, lowerArms);
+      arm.rotation.z = side * (.075 + .035 * weightShift) * lowerArms * (1 - recline);
       fingers.forEach(finger => { finger.rotation.x = 0; });
     });
     if (atDesk && activity === 0 && moving && pose.reading + pose.coffee + pose.music < .05) typing.screen(delta);
@@ -1359,8 +1420,9 @@
     const glance = atDesk && activity === 0 && moving ? Math.pow(Math.max(0, Math.sin(t * 1.32)), 4) : 0;
     typing.head.rotation.x = -.08 - glance * .2 - lean * .16 - .18 * pose.reading
       + .16 * pose.coffee - .22 * (recline - settle) + breath * .016;
-    typing.head.rotation.z = (moving ? pose.music * Math.sin(t * 5) * .17 : 0) + .09 * settle;
-    typing.head.rotation.y = .12 * swing + .15 * settle;
+    typing.head.rotation.z = (moving ? pose.music * Math.sin(t * 5) * .17 : 0)
+      + .014 * weightShift + .09 * settle;
+    typing.head.rotation.y = -.07 * swing + .15 * settle;
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
