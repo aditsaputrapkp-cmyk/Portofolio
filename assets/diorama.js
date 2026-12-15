@@ -936,7 +936,7 @@
   let elapsed = 0;
   let trip = 0;
   let arcadeSeat = 0;
-  let leavingArcade = false;
+  let arcadeRoute = false;
   let walking = false;
 
   function tripTarget() {
@@ -952,8 +952,8 @@
 
   function showActivity(index, instant = false) {
     typing.pause();
-    if (trip === arcadeStop) leavingArcade = true;
     activity = index % activities.length;
+    if (activity === arcadeActivity) arcadeRoute = true;
     elapsed = 0;
     if (instant || reducedMotion.matches) {
       trip = tripTarget();
@@ -967,6 +967,10 @@
   // A shared path lets a new destination reverse the trip at any point.
   const smooth = THREE.MathUtils.smoothstep;
   const halfPi = Math.PI / 2;
+  function arcadeOffset(time) {
+    return 1.64 * smooth(time, 2.99, arcadeStop) * (1 - smooth(time, arcadeStop, 4.52));
+  }
+
   function moveStudent(delta) {
     const target = tripTarget();
     const atArcade = trip === arcadeStop && activity === arcadeActivity;
@@ -986,18 +990,23 @@
     const across = smooth(trip, 1.28, 2.44);
     const along = smooth(trip, 2.02, 5.04);
     const approach = smooth(trip, 4.57, 5.25);
+    if (target !== arcadeStop && (trip <= 2.99 || trip >= 4.52)) arcadeRoute = false;
+    const arcadeX = arcadeRoute ? arcadeOffset(trip) : 0;
     const arcadeDistance = Math.abs(trip - arcadeStop);
-    if (arcadeDistance >= .38) leavingArcade = false;
-    const arcadeStopBlend = target === arcadeStop || leavingArcade
+    const arcadeStopBlend = arcadeRoute
       ? smooth(arcadeDistance, 0, .38) : 1;
     const stride = smooth(trip, 1.28, 1.63) * (1 - smooth(trip, 4.79, 5.22)) * arcadeStopBlend;
-    const traveled = 1.03 * across + 2.91 * along + .31 * approach;
+    const arcadeTravel = arcadeRoute ? (trip <= arcadeStop ? arcadeX : 3.28 - arcadeX) : 0;
+    const traveled = 1.03 * across + 2.91 * along + .31 * approach + arcadeTravel * .67;
     const phase = (outbound ? traveled : -traveled) * 2 * Math.PI / .78;
     const swing = Math.sin(phase) * stride;
     const weightShift = Math.cos(phase) * stride;
     const turn = smooth(trip, 1.13, 1.73);
     const corner = smooth(trip, 2, 2.62);
-    const heading = outbound ? halfPi * (turn + corner) : -halfPi * (turn - corner);
+    const lateral = arcadeRoute ? arcadeOffset(trip + .02) - arcadeOffset(trip - .02) : 0;
+    const depth = 2.91 * (smooth(trip + .02, 2.02, 5.04) - smooth(trip - .02, 2.02, 5.04));
+    const heading = (outbound ? halfPi * (turn + corner) : -halfPi * (turn - corner))
+      + Math.atan2(-lateral, depth);
 
     // Back up to the mattress, sit, pivot the legs over the edge, then recline.
     const sit = smooth(trip, 5.08, 5.76);
@@ -1007,7 +1016,8 @@
     const settle = smooth(trip, 7.65, tripDuration);
     const edgeTurn = smooth(trip, 4.45, 5.12);
     const facing = outbound ? 3 * halfPi : -halfPi;
-    const yaw = arcadeSeat > 0 ? Math.PI : heading + (facing - heading) * edgeTurn - halfPi * pivot;
+    const yaw = atArcade || arcadeSeat > 0 ? Math.PI :
+      heading + (facing - heading) * edgeTurn - halfPi * pivot;
     const difference = yaw - bodyPivot.rotation.y;
     bodyPivot.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) *
       (!reducedMotion.matches && (walking || atArcade) ? 1 - Math.exp(-delta * 13) : 1);
@@ -1020,7 +1030,7 @@
     const sway = .031 * weightShift;
     const bodyYaw = bodyPivot.rotation.y;
     bodyPivot.position.set(
-      workstationX - 1.03 * across - .31 * approach - .43 * sit - .63 * scoot + sway * Math.cos(bodyYaw),
+      workstationX - 1.03 * across - .31 * approach - .43 * sit - .63 * scoot + arcadeX + sway * Math.cos(bodyYaw),
       THREE.MathUtils.lerp(THREE.MathUtils.lerp(seatedHeight, walkingHeight, stand * (1 - sit)),
         .41, floorSit),
       -1.74 + .84 * slide - .37 * stand + 2.91 * along + .2 * scoot - sway * Math.sin(bodyYaw)
@@ -1438,8 +1448,11 @@
     book.visible = pose.reading > .02;
     book.position.y = 1.24 + pose.reading * (.29 + breath * .012);
     book.rotation.x = -halfPi + pose.reading * 1.12;
-    mug.visible = pose.coffee > .015;
+    const arcadeCoffee = activity === arcadeActivity || floorSit > 0;
+    const arcadeSip = floorSit * (moving ? smooth(Math.sin((elapsed - 4.1) * 1.65), .1, .88) : .65);
+    mug.visible = arcadeCoffee || pose.coffee > .015;
     mug.position.set(.1 - .29 * pose.coffee, 1.29 + .41 * pose.coffee, -2.26 + .16 * pose.coffee);
+    mug.rotation.x = .35 * arcadeSip;
     mug.rotation.z = .28 * pose.coffee;
     typing.head.children.forEach(part => {
       if (part.name === "phones") part.visible = pose.music > .4;
@@ -1458,6 +1471,15 @@
       const relaxed = -1.32 - side * swing * .35 - .46 * brace + .28 * recline;
       arm.rotation.x = THREE.MathUtils.lerp(seatedAngle, relaxed + .55 * floorSit, lowerArms);
       arm.rotation.z = side * (.075 + .035 * weightShift) * lowerArms * (1 - recline);
+      if (i === 1 && arcadeCoffee) {
+        const carryBob = .025 * swing;
+        const { x, y, z } = rest;
+        arm.position.set(x - .18 * arcadeSip, y - .12 + .25 * arcadeSip + carryBob,
+          z + .24 - .10 * floorSit + .21 * arcadeSip);
+        arm.rotation.set(.07 + .64 * arcadeSip, 0, .07 * (1 - arcadeSip));
+        // Offset the mug from the hand so its handle stays in the grip.
+        mug.position.set(-.12, .015, -.295).applyEuler(arm.rotation).add(arm.position);
+      }
       fingers.forEach(finger => { finger.rotation.x = 0; });
     });
     if (atDesk && activity === 0 && moving && pose.reading + pose.coffee + pose.music < .05) typing.screen(delta);
@@ -1469,7 +1491,7 @@
     });
     const glance = atDesk && activity === 0 && moving ? Math.pow(Math.max(0, Math.sin(t * 1.32)), 4) : 0;
     typing.head.rotation.x = -.08 - glance * .2 - lean * .16 - .18 * pose.reading
-      + .16 * pose.coffee - .22 * (recline - settle) + breath * .016;
+      + .16 * pose.coffee + .12 * arcadeSip - .22 * (recline - settle) + breath * .016;
     typing.head.rotation.z = (moving ? pose.music * Math.sin(t * 5) * .17 : 0)
       + .014 * weightShift + .09 * settle;
     typing.head.rotation.y = -.07 * swing + .15 * settle;
