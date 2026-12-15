@@ -616,37 +616,59 @@
       }
     });
     add(g, .52, .16, .41, C.jeans, x, .76, z - .02).material = denim;
-    add(g, .66, .97, .50, C.shirt, x, 1.185, z - .04);
-    // The jacket wraps around the hips, with the blue lining at the collar.
+    // Plain black tee recessed behind the two unzipped jacket panels.
+    add(g, .55, .94, .39, 0x111111, x, 1.19, z - .038);
     const seam = 0x243d24;
     const gold = 0xe7b846;
     const frontZ = z - .296;
-    add(g, .665, .041, .505, seam, x, .717, z - .04);
-    add(g, .21, .075, .22, C.lining, x, 1.64, z - .035);
+    add(g, .66, .97, .105, C.shirt, x, 1.185, z + .158);
+    add(g, .665, .041, .11, seam, x, .717, z + .158);
+    const panelShape = new THREE.Shape();
+    panelShape.moveTo(.115, .97);
+    panelShape.lineTo(.33, .97);
+    panelShape.lineTo(.33, 0);
+    panelShape.lineTo(.136, 0);
+    panelShape.lineTo(.082, .49);
+    panelShape.closePath();
+    const panelGeometry = new THREE.ExtrudeGeometry(panelShape, {
+      depth: .108, bevelEnabled: false
+    });
     for (const side of [-1, 1]) {
-      const collar = add(g, .13, .13, .065, C.shirt, x + side * .12, 1.64, frontZ + .025);
+      add(g, .089, .97, .39, C.shirt, x + side * .286, 1.185, z - .06);
+      add(g, .091, .041, .39, seam, x + side * .286, .717, z - .06);
+      const panel = new THREE.Mesh(panelGeometry, mat(C.shirt));
+      panel.scale.x = side;
+      panel.position.set(x, .70, frontZ);
+      panel.castShadow = panel.receiveShadow = true;
+      g.add(panel);
+
+      // Blue inner facings follow the shaped opening from collar to hem.
+      const edges = [
+        new THREE.Vector3(side * .115, 1.665, frontZ + .027),
+        new THREE.Vector3(side * .082, 1.19, frontZ + .027),
+        new THREE.Vector3(side * .136, .704, frontZ + .027)
+      ];
+      for (let i = 1; i < edges.length; i++) {
+        const start = edges[i - 1];
+        const end = edges[i];
+        const angle = -Math.atan2(start.x - end.x, start.y - end.y);
+        const mid = start.clone().lerp(end, .5);
+        const lining = add(g, .045, start.distanceTo(end) + .012, .079, C.lining,
+          x + mid.x - side * .013, mid.y, mid.z);
+        lining.rotation.z = angle;
+        const tape = add(g, .012, start.distanceTo(end), .012, 0x555958,
+          x + mid.x + side * .007, mid.y, frontZ - .016);
+        tape.rotation.z = angle;
+      }
+      const collar = add(g, .115, .13, .065, C.shirt, x + side * .159, 1.64, frontZ + .025);
       collar.rotation.z = side * .22;
-      add(g, .24, .036, .027, seam, x + side * .164, 1.185, frontZ);
-      add(g, .218, .18, .016, 0x365f30, x + side * .164, 1.085, frontZ - .004);
-      add(g, .235, .046, .03, C.shirt, x + side * .164, 1.175, frontZ - .018);
-      add(g, .19, .008, .009, seam, x + side * .164, .998, frontZ - .018);
+      add(g, .19, .18, .016, 0x365f30, x + side * .219, 1.085, frontZ - .004);
+      add(g, .20, .046, .03, C.shirt, x + side * .219, 1.175, frontZ - .018);
+      add(g, .17, .008, .009, seam, x + side * .219, .998, frontZ - .018);
+      add(g, .18, .04, .113, seam, x + side * .235, .718, frontZ + .051);
       add(g, .008, .57, .012, seam, x + side * .285, 1.035, frontZ);
     }
-    const liningShape = new THREE.Shape();
-    liningShape.moveTo(-.087, .17);
-    liningShape.lineTo(.087, .17);
-    liningShape.lineTo(.015, -.11);
-    liningShape.lineTo(-.015, -.11);
-    liningShape.closePath();
-    const lining = new THREE.Mesh(new THREE.ShapeGeometry(liningShape),
-      mat(C.lining));
-    lining.rotation.y = Math.PI;
-    lining.position.set(x, 1.5, frontZ - .025);
-    g.add(lining);
-    add(g, .052, .70, .026, seam, x, 1.066, frontZ - .02);
-    for (let i = 0; i < 5; i++) {
-      add(g, .022, .022, .014, 0x171b18, x, .78 + i * .147, frontZ - .04);
-    }
+    add(g, .025, .042, .018, 0x777d7a, x + .136, .76, frontZ - .025);
     // Back yoke with the single gold stripe visible in the reference.
     add(g, .62, .035, .015, gold, x, 1.48, z + .214);
     add(g, .61, .009, .012, seam, x, 1.515, z + .214);
@@ -657,9 +679,9 @@
       transparent: true, opacity: 0, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -1
     });
-    const emblem = new THREE.Mesh(new THREE.PlaneGeometry(.22, .17), emblemMaterial);
+    const emblem = new THREE.Mesh(new THREE.PlaneGeometry(.175, .135), emblemMaterial);
     emblem.rotation.y = Math.PI;
-    emblem.position.set(x + .165, 1.482, frontZ - .024);
+    emblem.position.set(x + .215, 1.482, frontZ - .024);
     g.add(emblem);
     new THREE.TextureLoader().load("assets/character/hmif-logo.png", map => {
       map.encoding = THREE.sRGBEncoding;
