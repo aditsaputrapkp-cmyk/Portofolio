@@ -924,12 +924,21 @@
   add(mug, .25, .29, .25, C.gold, 0, 0, 0);
   add(mug, .2, .02, .2, C.woodDark, 0, .145, 0);
   add(mug, .09, .13, .08, C.gold, .16, 0, 0);
+  const gamepad = new THREE.Group();
+  props.add(gamepad);
+  add(gamepad, .46, .055, .23, 0x202232, 0, 0, 0);
+  add(gamepad, .24, .011, .158, 0x39364f, 0, .033, 0);
+  add(gamepad, .205, .009, .125, ice, 0, .041, 0, { emissive: ice, emissiveIntensity: .48 });
+  const gameStick = add(gamepad, .052, .026, .052, 0x11111b, -.169, .04, 0);
+  const gameButton = add(gamepad, .035, .018, .035, pink, .165, .038, -.028);
+  add(gamepad, .03, .017, .03, violet, .19, .038, .028);
   const quilt = add(group("Bed"), 1.28, .08, .28, C.navyLight, -2.7, .94, 2.88);
   const pose = { reading: 0, coffee: 0, music: 0 };
 
   const activities = ["TYPING", "SLEEPING", "READING", "DRINKING COFFEE", "LISTENING MUSIC", "ARCADE"];
   const arcadeActivity = activities.indexOf("ARCADE");
   const arcadeStop = 3.75;
+  const arcadeDuration = 17;
   const activityLabel = document.getElementById("roomActivity");
   const tripDuration = 8.35;
   let activity = 0;
@@ -937,6 +946,7 @@
   let trip = 0;
   let arcadeSeat = 0;
   let arcadeRoute = false;
+  let gaitPhase = 0;
   let walking = false;
 
   function tripTarget() {
@@ -966,23 +976,27 @@
 
   // A shared path lets a new destination reverse the trip at any point.
   const smooth = THREE.MathUtils.smoothstep;
+  const ease = THREE.MathUtils.smootherstep;
   const halfPi = Math.PI / 2;
   function arcadeOffset(time) {
-    return 1.64 * smooth(time, 2.99, arcadeStop) * (1 - smooth(time, arcadeStop, 4.52));
+    return 1.64 * ease(time, 2.90, arcadeStop) * (1 - ease(time, arcadeStop, 4.62));
   }
 
   function moveStudent(delta) {
     const target = tripTarget();
     const atArcade = trip === arcadeStop && activity === arcadeActivity;
-    const seatedBeat = atArcade && (reducedMotion.matches || elapsed % 10 >= 3.2);
+    const seatedBeat = atArcade && (reducedMotion.matches || elapsed >= 1.8);
     const seatTarget = Number(seatedBeat);
     arcadeSeat = reducedMotion.matches ? seatTarget : arcadeSeat +
       THREE.MathUtils.clamp(seatTarget - arcadeSeat, -delta / .85, delta / .85);
     const floorSit = smooth(arcadeSeat, 0, 1);
     const outbound = target > trip || (target === trip && target !== 0);
+    const previousTrip = trip;
     if (walking && arcadeSeat === 0) {
+      const cornerPace = arcadeRoute
+        ? .52 + .48 * ease(Math.abs(trip - arcadeStop), .48, 1.12) : 1;
       trip = reducedMotion.matches ? target :
-        outbound ? Math.min(target, trip + delta) : Math.max(target, trip - delta);
+        outbound ? Math.min(target, trip + delta * cornerPace) : Math.max(target, trip - delta * cornerPace);
       if (trip === target) updateActivity();
     }
     const slide = smooth(trip, .12, .76);
@@ -990,15 +1004,18 @@
     const across = smooth(trip, 1.28, 2.44);
     const along = smooth(trip, 2.02, 5.04);
     const approach = smooth(trip, 4.57, 5.25);
-    if (target !== arcadeStop && (trip <= 2.99 || trip >= 4.52)) arcadeRoute = false;
+    if (target !== arcadeStop && (trip <= 2.90 || trip >= 4.62)) arcadeRoute = false;
     const arcadeX = arcadeRoute ? arcadeOffset(trip) : 0;
     const arcadeDistance = Math.abs(trip - arcadeStop);
     const arcadeStopBlend = arcadeRoute
-      ? smooth(arcadeDistance, 0, .38) : 1;
+      ? ease(arcadeDistance, 0, .47) : 1;
     const stride = smooth(trip, 1.28, 1.63) * (1 - smooth(trip, 4.79, 5.22)) * arcadeStopBlend;
-    const arcadeTravel = arcadeRoute ? (trip <= arcadeStop ? arcadeX : 3.28 - arcadeX) : 0;
-    const traveled = 1.03 * across + 2.91 * along + .31 * approach + arcadeTravel * .67;
-    const phase = (outbound ? traveled : -traveled) * 2 * Math.PI / .78;
+    const dx = -1.03 * (across - smooth(previousTrip, 1.28, 2.44))
+      - .31 * (approach - smooth(previousTrip, 4.57, 5.25))
+      + (arcadeRoute ? arcadeX - arcadeOffset(previousTrip) : 0);
+    const dz = 2.91 * (along - smooth(previousTrip, 2.02, 5.04));
+    gaitPhase = (gaitPhase + Math.hypot(dx, dz) * 2 * Math.PI / .78) % (2 * Math.PI);
+    const phase = gaitPhase;
     const swing = Math.sin(phase) * stride;
     const weightShift = Math.cos(phase) * stride;
     const turn = smooth(trip, 1.13, 1.73);
@@ -1020,7 +1037,7 @@
       heading + (facing - heading) * edgeTurn - halfPi * pivot;
     const difference = yaw - bodyPivot.rotation.y;
     bodyPivot.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) *
-      (!reducedMotion.matches && (walking || atArcade) ? 1 - Math.exp(-delta * 13) : 1);
+      (!reducedMotion.matches && (walking || atArcade) ? 1 - Math.exp(-delta * (arcadeRoute ? 7 : 13)) : 1);
 
     chair.position.z = .84 * slide + .25 * stand;
     const rugHeight = .07 * smooth(trip, 2.2, 2.72) * (1 - approach);
@@ -1416,7 +1433,7 @@
       fans.forEach(fan => { fan.rotation.z -= delta * 2.8; });
     }
     if (!walking) elapsed += delta;
-    if (elapsed >= 12 && !dragging) showActivity(activity + 1);
+    if (elapsed >= (activity === arcadeActivity ? arcadeDuration : 12) && !dragging) showActivity(activity + 1);
     const { lowerArms, swing, weightShift, sit, floorSit, recline, settle, lean, breath } = moveStudent(delta);
     bounce = Math.max(0, bounce - delta);
     letters.forEach((letter, i) => {
@@ -1448,9 +1465,26 @@
     book.visible = pose.reading > .02;
     book.position.y = 1.24 + pose.reading * (.29 + breath * .012);
     book.rotation.x = -halfPi + pose.reading * 1.12;
-    const arcadeCoffee = activity === arcadeActivity || floorSit > 0;
-    const arcadeSip = floorSit * (moving ? smooth(Math.sin((elapsed - 4.1) * 1.65), .1, .88) : .65);
-    mug.visible = arcadeCoffee || pose.coffee > .015;
+    const arcadeActive = activity === arcadeActivity;
+    const arcadeCoffee = arcadeActive;
+    const setDown = arcadeActive ? ease(elapsed, 7.15, 8.05) * floorSit : 0;
+    const playing = arcadeActive ? ease(elapsed, 8.05, 9.15) * floorSit : 0;
+    const arcadeSip = floorSit * (1 - ease(elapsed, 6.5, 7.15)) *
+      (moving ? ease(Math.sin((elapsed - 2.65) * 1.75), .1, .88) : .65);
+    const steer = moving ? (Math.sin(t * 2.6) + .42 * Math.sin(t * 4.3)) * playing : 0;
+    const press = moving ? Math.max(0, Math.sin(t * 8.7)) ** 5 * playing : 0;
+    bodyPivot.rotation.z += .024 * steer;
+    gamepad.visible = playing > .02;
+    gamepad.scale.setScalar(.8 + .2 * playing);
+    gamepad.position.set(workstationX + .029 * steer, 1.185 + .021 * playing, -2.10 - .065 * playing);
+    gamepad.rotation.set(.28 + .028 * press, .045 * steer, .082 * steer);
+    gameStick.position.x = -.169 + .012 * steer;
+    gameButton.position.y = .038 - .009 * press;
+    if (arcadeActive && !walking) {
+      const label = playing > .5 ? "PLAYING GAMES" : floorSit > .5 ? "DRINKING COFFEE" : "ARCADE";
+      if (activityLabel.textContent !== label) activityLabel.textContent = label;
+    }
+    mug.visible = (arcadeCoffee && setDown < .98) || pose.coffee > .015;
     mug.position.set(.1 - .29 * pose.coffee, 1.29 + .41 * pose.coffee, -2.26 + .16 * pose.coffee);
     mug.rotation.x = .35 * arcadeSip;
     mug.rotation.z = .28 * pose.coffee;
@@ -1477,10 +1511,25 @@
         arm.position.set(x - .18 * arcadeSip, y - .12 + .25 * arcadeSip + carryBob,
           z + .24 - .10 * floorSit + .21 * arcadeSip);
         arm.rotation.set(.07 + .64 * arcadeSip, 0, .07 * (1 - arcadeSip));
+        arm.position.lerp(new THREE.Vector3(x + .26, .88, z + .23), setDown * (1 - playing));
+        arm.rotation.x -= .58 * setDown * (1 - playing);
         // Offset the mug from the hand so its handle stays in the grip.
         mug.position.set(-.12, .015, -.295).applyEuler(arm.rotation).add(arm.position);
       }
       fingers.forEach(finger => { finger.rotation.x = 0; });
+      if (playing > 0) {
+        const grip = new THREE.Vector3(side * .197, -.009, .045)
+          .applyEuler(gamepad.rotation).add(gamepad.position);
+        const wrist = new THREE.Euler(.28 + .035 * press, -side * .16, gamepad.rotation.z);
+        const palm = new THREE.Vector3(0, -.046, -.295).applyEuler(wrist);
+        arm.position.lerp(grip.sub(palm), playing);
+        arm.rotation.x = THREE.MathUtils.lerp(arm.rotation.x, wrist.x, playing);
+        arm.rotation.y = wrist.y * playing;
+        arm.rotation.z = THREE.MathUtils.lerp(arm.rotation.z, wrist.z, playing);
+        fingers[i === 0 ? 1 : 0].rotation.x = i === 0 ? .16 * steer : .31 * press;
+      } else {
+        arm.rotation.y = 0;
+      }
     });
     if (atDesk && activity === 0 && moving && pose.reading + pose.coffee + pose.music < .05) typing.screen(delta);
     typing.hands.forEach(({ upper, shoulder, arm }) => {
@@ -1491,10 +1540,11 @@
     });
     const glance = atDesk && activity === 0 && moving ? Math.pow(Math.max(0, Math.sin(t * 1.32)), 4) : 0;
     typing.head.rotation.x = -.08 - glance * .2 - lean * .16 - .18 * pose.reading
-      + .16 * pose.coffee + .12 * arcadeSip - .22 * (recline - settle) + breath * .016;
+      + .16 * pose.coffee + .12 * arcadeSip + (.23 + .055 * press) * playing
+      - .22 * (recline - settle) + breath * .016;
     typing.head.rotation.z = (moving ? pose.music * Math.sin(t * 5) * .17 : 0)
-      + .014 * weightShift + .09 * settle;
-    typing.head.rotation.y = -.07 * swing + .15 * settle;
+      + .014 * weightShift + .09 * settle + .04 * steer;
+    typing.head.rotation.y = -.07 * swing + .15 * settle + .055 * steer;
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
