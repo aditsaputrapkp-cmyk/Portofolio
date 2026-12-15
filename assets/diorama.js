@@ -927,26 +927,37 @@
   const quilt = add(group("Bed"), 1.28, .08, .28, C.navyLight, -2.7, .94, 2.88);
   const pose = { reading: 0, coffee: 0, music: 0 };
 
-  const activities = ["TYPING", "SLEEPING", "READING", "DRINKING COFFEE", "LISTENING MUSIC"];
+  const activities = ["TYPING", "SLEEPING", "READING", "DRINKING COFFEE", "LISTENING MUSIC", "ARCADE"];
+  const arcadeActivity = activities.indexOf("ARCADE");
+  const arcadeStop = 3.75;
   const activityLabel = document.getElementById("roomActivity");
   const tripDuration = 8.35;
   let activity = 0;
   let elapsed = 0;
   let trip = 0;
+  let arcadeSeat = 0;
+  let leavingArcade = false;
   let walking = false;
 
+  function tripTarget() {
+    if (activity === 1) return tripDuration;
+    return activity === arcadeActivity ? arcadeStop : 0;
+  }
+
   function updateActivity() {
-    walking = trip !== (activity === 1 ? tripDuration : 0);
+    walking = trip !== tripTarget();
     activityLabel.textContent = walking ? "WALKING" : activities[activity];
     bodyPivot.userData.label = !walking && activity === 1 ? "Bed" : characterLabel;
   }
 
   function showActivity(index, instant = false) {
     typing.pause();
+    if (trip === arcadeStop) leavingArcade = true;
     activity = index % activities.length;
     elapsed = 0;
     if (instant || reducedMotion.matches) {
-      trip = activity === 1 ? tripDuration : 0;
+      trip = tripTarget();
+      arcadeSeat = activity === arcadeActivity ? 1 : 0;
       pose.reading = pose.coffee = pose.music = 0;
     }
     updateActivity();
@@ -957,9 +968,15 @@
   const smooth = THREE.MathUtils.smoothstep;
   const halfPi = Math.PI / 2;
   function moveStudent(delta) {
-    const outbound = activity === 1;
-    if (walking) {
-      const target = outbound ? tripDuration : 0;
+    const target = tripTarget();
+    const atArcade = trip === arcadeStop && activity === arcadeActivity;
+    const seatedBeat = atArcade && (reducedMotion.matches || elapsed % 10 >= 3.2);
+    const seatTarget = Number(seatedBeat);
+    arcadeSeat = reducedMotion.matches ? seatTarget : arcadeSeat +
+      THREE.MathUtils.clamp(seatTarget - arcadeSeat, -delta / .85, delta / .85);
+    const floorSit = smooth(arcadeSeat, 0, 1);
+    const outbound = target > trip || (target === trip && target !== 0);
+    if (walking && arcadeSeat === 0) {
       trip = reducedMotion.matches ? target :
         outbound ? Math.min(target, trip + delta) : Math.max(target, trip - delta);
       if (trip === target) updateActivity();
@@ -969,7 +986,11 @@
     const across = smooth(trip, 1.28, 2.44);
     const along = smooth(trip, 2.02, 5.04);
     const approach = smooth(trip, 4.57, 5.25);
-    const stride = smooth(trip, 1.28, 1.63) * (1 - smooth(trip, 4.79, 5.22));
+    const arcadeDistance = Math.abs(trip - arcadeStop);
+    if (arcadeDistance >= .38) leavingArcade = false;
+    const arcadeStopBlend = target === arcadeStop || leavingArcade
+      ? smooth(arcadeDistance, 0, .38) : 1;
+    const stride = smooth(trip, 1.28, 1.63) * (1 - smooth(trip, 4.79, 5.22)) * arcadeStopBlend;
     const traveled = 1.03 * across + 2.91 * along + .31 * approach;
     const phase = (outbound ? traveled : -traveled) * 2 * Math.PI / .78;
     const swing = Math.sin(phase) * stride;
@@ -986,10 +1007,10 @@
     const settle = smooth(trip, 7.65, tripDuration);
     const edgeTurn = smooth(trip, 4.45, 5.12);
     const facing = outbound ? 3 * halfPi : -halfPi;
-    const yaw = heading + (facing - heading) * edgeTurn - halfPi * pivot;
+    const yaw = arcadeSeat > 0 ? Math.PI : heading + (facing - heading) * edgeTurn - halfPi * pivot;
     const difference = yaw - bodyPivot.rotation.y;
     bodyPivot.rotation.y += Math.atan2(Math.sin(difference), Math.cos(difference)) *
-      (walking ? 1 - Math.exp(-delta * 13) : 1);
+      (!reducedMotion.matches && (walking || atArcade) ? 1 - Math.exp(-delta * 13) : 1);
 
     chair.position.z = .84 * slide + .25 * stand;
     const rugHeight = .07 * smooth(trip, 2.2, 2.72) * (1 - approach);
@@ -1000,10 +1021,11 @@
     const bodyYaw = bodyPivot.rotation.y;
     bodyPivot.position.set(
       workstationX - 1.03 * across - .31 * approach - .43 * sit - .63 * scoot + sway * Math.cos(bodyYaw),
-      THREE.MathUtils.lerp(seatedHeight, walkingHeight, stand * (1 - sit)),
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(seatedHeight, walkingHeight, stand * (1 - sit)),
+        .41, floorSit),
       -1.74 + .84 * slide - .37 * stand + 2.91 * along + .2 * scoot - sway * Math.sin(bodyYaw)
     );
-    const lean = Math.sin(stand * Math.PI) + Math.sin(sit * Math.PI);
+    const lean = Math.sin(stand * Math.PI) + Math.sin(sit * Math.PI) + .8 * Math.sin(floorSit * Math.PI);
     const pitch = -.17 * lean + .09 * Math.sin(scoot * Math.PI) + halfPi * recline - .055 * stride;
     bodyPivot.rotation.x = pitch;
     bodyPivot.rotation.z = -.028 * weightShift - .08 * Math.sin(scoot * Math.PI);
@@ -1026,6 +1048,8 @@
       const extend = smooth(trip, 6.6 + i * .13, 7.64 + i * .13);
       thighAngle = THREE.MathUtils.lerp(thighAngle, -.24 + .88 * kneesUp - .64 * extend, sit);
       calfAngle = THREE.MathUtils.lerp(calfAngle, .85 * kneesUp + (halfPi - .85) * extend, sit);
+      thighAngle = THREE.MathUtils.lerp(thighAngle, .13 + i * .035, floorSit);
+      calfAngle = THREE.MathUtils.lerp(calfAngle, 1.09 - i * .055, floorSit);
       hip.rotation.x = thighAngle - pitch;
       knee.rotation.x = calfAngle - thighAngle;
       const footRoll = .31 * side * Math.sin(phase) * lift;
@@ -1036,7 +1060,7 @@
     quilt.position.z = 3.02 - quilt.scale.z / 2;
     quilt.scale.y = .08 + (.48 + .022 * breath) * settle;
     quilt.position.y = .9 + quilt.scale.y / 2;
-    return { lowerArms: smooth(trip, 0, .58), swing, weightShift, sit, recline, settle, lean, breath };
+    return { lowerArms: smooth(trip, 0, .58), swing, weightShift, sit, floorSit, recline, settle, lean, breath };
   }
 
   /* ---------- floating pixel stars ---------- */
@@ -1139,6 +1163,7 @@
       case "Laptop": showActivity(0); break;
       case "Bed": showActivity(1); break;
       case "Bookshelf": showActivity(2); break;
+      case "Arcade": showActivity(arcadeActivity); break;
       case "Lamp": setLamp(!lampLight.visible); break;
       case "Window":
         manual = true;
@@ -1382,7 +1407,7 @@
     }
     if (!walking) elapsed += delta;
     if (elapsed >= 12 && !dragging) showActivity(activity + 1);
-    const { lowerArms, swing, weightShift, sit, recline, settle, lean, breath } = moveStudent(delta);
+    const { lowerArms, swing, weightShift, sit, floorSit, recline, settle, lean, breath } = moveStudent(delta);
     bounce = Math.max(0, bounce - delta);
     letters.forEach((letter, i) => {
       const phase = Math.max(0, Math.min(1, (1 - bounce - i * .035) / .6));
@@ -1405,7 +1430,7 @@
     const blink = moving ? Math.max(0, 1 - Math.abs((t % 4.7) - 4.27) / .10) : 0;
     eyes.forEach(eye => { eye.scale.y = 1 - .88 * Math.max(blink, settle); });
     const blend = moving ? 1 - Math.exp(-delta * 7) : 1;
-    const atDesk = !walking && activity !== 1;
+    const atDesk = !walking && activity !== 1 && activity !== arcadeActivity;
     pose.reading += (Number(atDesk && activity === 2) - pose.reading) * blend;
     pose.music += (Number(atDesk && activity === 4) - pose.music) * blend;
     const sip = moving ? smooth(Math.sin(elapsed * 1.42 - 1), -.5, .7) : 1;
@@ -1428,8 +1453,10 @@
       arm.position.x += side * (.17 * lowerArms + .08 * brace) - .14 * drinking;
       arm.position.y -= (.13 - .025 * Math.abs(swing)) * lowerArms;
       arm.position.z += (.29 - side * swing * .15 + .16 * brace - .11 * recline) * lowerArms;
+      arm.position.z -= .23 * floorSit;
+      arm.position.y -= .10 * floorSit;
       const relaxed = -1.32 - side * swing * .35 - .46 * brace + .28 * recline;
-      arm.rotation.x = THREE.MathUtils.lerp(seatedAngle, relaxed, lowerArms);
+      arm.rotation.x = THREE.MathUtils.lerp(seatedAngle, relaxed + .55 * floorSit, lowerArms);
       arm.rotation.z = side * (.075 + .035 * weightShift) * lowerArms * (1 - recline);
       fingers.forEach(finger => { finger.rotation.x = 0; });
     });
