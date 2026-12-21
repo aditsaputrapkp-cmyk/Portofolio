@@ -91,32 +91,61 @@ document.addEventListener("DOMContentLoaded", () => {
     let badgeInView = true;
 
     function updateMotion() {
+      const sharedPause = userPaused || document.hidden || reducedMotion.matches;
+      const beltPaused = String(sharedPause || hovering || !beltInView);
+      if (belt.dataset.paused !== beltPaused) belt.dataset.paused = beltPaused;
+      const badgePaused = String(sharedPause || !badgeInView);
+      if (badge && badge.dataset.motionPaused !== badgePaused) badge.dataset.motionPaused = badgePaused;
+    }
+
+    function updateMotionControls() {
       const reduced = reducedMotion.matches;
-      const sharedPause = userPaused || document.hidden || reduced;
-      belt.dataset.paused = String(sharedPause || hovering || !beltInView);
-      if (badge) badge.dataset.motionPaused = String(sharedPause || !badgeInView);
       motionControls.forEach(control => {
         control.disabled = reduced;
         control.setAttribute("aria-label", reduced ? "Animasi tools nonaktif" : userPaused ? "Lanjutkan animasi tools" : "Jeda animasi tools");
         const label = control.querySelector("span");
         if (label) label.textContent = reduced ? "Animasi nonaktif" : userPaused ? "Lanjutkan animasi" : "Jeda animasi";
-        const svg = control.querySelector("svg");
-        if (svg) svg.innerHTML = userPaused && !reduced ? '<path d="m8 5 11 7-11 7Z"/>' : '<path d="M8 5v14M16 5v14"/>';
+        const icon = control.querySelector("svg path");
+        if (icon) icon.setAttribute("d", userPaused && !reduced ? "m8 5 11 7-11 7Z" : "M8 5v14M16 5v14");
       });
-      const distance = original.getBoundingClientRect().width;
-      if (distance > 0) belt.style.setProperty("--belt-duration", (distance / 28).toFixed(2) + "s");
     }
-    motionControls.forEach(control => control.addEventListener("click", () => { userPaused = !userPaused; updateMotion(); }));
-    belt.addEventListener("pointerenter", () => { hovering = true; updateMotion(); });
-    belt.addEventListener("pointerleave", () => { hovering = false; updateMotion(); });
-    reducedMotion.addEventListener("change", updateMotion);
+
+    function updateMotionPreference() {
+      updateMotion();
+      updateMotionControls();
+    }
+
+    motionControls.forEach(control => control.addEventListener("click", () => {
+      userPaused = !userPaused;
+      updateMotionPreference();
+    }));
+    belt.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") {
+        hovering = true;
+        updateMotion();
+      }
+    });
+    belt.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse") {
+        hovering = false;
+        updateMotion();
+      }
+    });
+    reducedMotion.addEventListener("change", updateMotionPreference);
     document.addEventListener("visibilitychange", updateMotion);
-    if ("ResizeObserver" in window) new ResizeObserver(updateMotion).observe(original);
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(([entry]) => {
+        const width = entry.borderBoxSize?.[0]?.inlineSize ?? original.offsetWidth;
+        if (width > 0) {
+          belt.style.setProperty("--belt-duration", (width / 28).toFixed(2) + "s");
+        }
+      }).observe(original, { box: "border-box" });
+    }
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(entries => { beltInView = entries[0].isIntersecting; updateMotion(); }).observe(belt);
       if (badge) new IntersectionObserver(entries => { badgeInView = entries[0].isIntersecting; updateMotion(); }).observe(badge);
     }
-    updateMotion();
+    updateMotionPreference();
   }
   document.querySelectorAll(".tool-image img").forEach(image => {
     function showFallback() {
