@@ -15,6 +15,7 @@
   const nextBtn = document.getElementById("dioramaNext");
   const resetBtn = document.getElementById("dioramaReset");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const isPreview = window.parent !== window && new URLSearchParams(window.location.search).get("preview") === "1";
 
   function fail(message) {
     if (fallback) {
@@ -1259,7 +1260,7 @@
   function applyPixelRatio() {
     // keep it crisp on HD/retina screens, but don't melt phones
     const cap = window.innerWidth < 768 ? 2 : 3;
-    renderer.setPixelRatio(pixelMode ? 0.36 : Math.min(Math.max(dpr, 2), cap));
+    renderer.setPixelRatio(pixelMode ? 0.36 : isPreview ? 1 : Math.min(Math.max(dpr, 2), cap));
     resize();
   }
   applyPixelRatio();
@@ -1421,13 +1422,22 @@
   /* ---------- loop ---------- */
   const clock = new THREE.Clock();
   let running = true;
+  let nextPreviewFrame = 0;
+  const previewFrameInterval = 1000 / 24;
 
   const armAxis = new THREE.Vector3(0, 1, 0);
   const sleeveDirection = new THREE.Vector3();
   reducedMotion.addEventListener("change", typing.pause);
 
-  function frame() {
+  function frame(now) {
     if (!running) return;
+    if (isPreview) {
+      if (now < nextPreviewFrame) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      nextPreviewFrame = now + previewFrameInterval;
+    }
     const delta = Math.min(clock.getDelta(), 0.05);
     if (!reducedMotion.matches) {
       fans.forEach(fan => { fan.rotation.z -= delta * 2.8; });
