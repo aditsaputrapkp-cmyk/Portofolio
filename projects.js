@@ -22,6 +22,7 @@ const projects = [
     title: "RoKost",
     description: "Portofolio interaktif dengan kamar 3D. Putar kamar, pilih aktivitas karakter, dan kumpulkan bintang dari benda di dalamnya.",
     url: "index.html",
+    repo: "https://github.com/aditsaputrapkp-cmyk/Portofolio",
     cover: "",
     tools: ["HTML", "CSS", "JavaScript", "Three.js"]
   }
@@ -54,7 +55,8 @@ for (const project of projects) {
     frame.title = "Pratinjau RoKost";
     frame.tabIndex = -1;
     frame.inert = true;
-    frame.src = project.url;
+    frame.loading = "lazy";
+    frame.src = project.url + "?preview=1";
     preview.replaceChildren(frame);
     new ResizeObserver(() => {
       frame.style.transform = "scale(" + preview.clientWidth / 1280 + ")";
