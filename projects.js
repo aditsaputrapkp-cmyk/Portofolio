@@ -3,6 +3,14 @@
 // Tambahkan satu objek per website. Isi cover dengan lokasi screenshot jika tersedia.
 const projects = [
   {
+    title: "ANN Classification Studio",
+    description: "Aplikasi interaktif untuk mencoba dua model jaringan saraf MLP pada dataset CDC Diabetes dan Dry Bean. Pilih model, masukkan fitur, lalu lihat klasifikasi dan skor tiap kelas.",
+    url: "https://ann-classification-studio.vercel.app/",
+    repo: "https://github.com/aditsaputrapkp-cmyk/ann-classification-studio",
+    cover: "assets/ann-classification-cover.webp",
+    tools: ["Python", "Flask", "MLP", "Vercel"]
+  },
+  {
     title: "StegoFish",
     description: "Aplikasi kriptografi yang menggabungkan Modified Blowfish dan steganografi Random LSB untuk mengenkripsi pesan dan menyembunyikannya dalam gambar. Dilengkapi dekripsi, evaluasi algoritma, dan perbandingan citra.",
     url: "https://stegofish.vercel.app/",
