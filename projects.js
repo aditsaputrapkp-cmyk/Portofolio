@@ -3,6 +3,13 @@
 // Tambahkan satu objek per website. Isi cover dengan lokasi screenshot jika tersedia.
 const projects = [
   {
+    title: "AcaraKu KKN",
+    description: "Website untuk melihat jadwal dan program kerja KKN Merak Belantung. Pengelola dapat masuk untuk memperbarui jadwal dan rundown kegiatan.",
+    url: "https://acaraku-kkn.vercel.app/",
+    cover: "assets/acaraku-kkn-cover.webp",
+    tools: ["Vercel"]
+  },
+  {
     title: "BerkasFlow",
     description: "Studio konversi berkas tanpa akun untuk PDF, dokumen Office, gambar, dan data. Mendukung OCR, pengolahan PDF, serta konversi offline dengan modul yang sudah diunduh.",
     url: "https://berkasflow.vercel.app/",
