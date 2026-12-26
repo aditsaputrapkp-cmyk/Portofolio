@@ -3,6 +3,14 @@
 // Tambahkan satu objek per website. Isi cover dengan lokasi screenshot jika tersedia.
 const projects = [
   {
+    title: "BerkasFlow",
+    description: "Studio konversi berkas tanpa akun untuk PDF, dokumen Office, gambar, dan data. Mendukung OCR, pengolahan PDF, serta konversi offline dengan modul yang sudah diunduh.",
+    url: "https://berkasflow.vercel.app/",
+    repo: "https://github.com/aditsaputrapkp-cmyk/BerkasFlow",
+    cover: "assets/berkasflow-cover.webp",
+    tools: ["React", "TypeScript", "Vite", "Ant Design", "FastAPI"]
+  },
+  {
     title: "ANN Classification Studio",
     description: "Aplikasi interaktif untuk mencoba dua model jaringan saraf MLP pada dataset CDC Diabetes dan Dry Bean. Pilih model, masukkan fitur, lalu lihat klasifikasi dan skor tiap kelas.",
     url: "https://ann-classification-studio.vercel.app/",
