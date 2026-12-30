@@ -4,10 +4,10 @@
 const projects = [
   {
     title: "AcaraKu KKN",
-    description: "Website untuk melihat jadwal dan program kerja KKN Merak Belantung. Pengelola dapat masuk untuk memperbarui jadwal dan rundown kegiatan.",
-    url: "https://acaraku-kkn.vercel.app/",
+    description: "Timeline, rundown, dan checklist KKN Desa Merak Belantung dapat dilihat tanpa login. Pengelolaan jadwal mendukung peran Admin, Anak Acara, dan PJ Proker.",
+    url: "https://acaraku-kkn.vercel.app/#timeline",
     cover: "assets/acaraku-kkn-cover.webp",
-    tools: ["Vercel"]
+    tools: ["Python", "Flask", "JavaScript", "SQLite", "Turso", "Vercel"]
   },
   {
     title: "BerkasFlow",
