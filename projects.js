@@ -4,7 +4,7 @@
 const projects = [
   {
     title: "Sistem Informasi Posyandu Tersayang",
-    description: "Aplikasi untuk kader posyandu balita dengan fitur antrean, pendaftaran, pencatatan hasil pengukuran, dan rekap imunisasi. Demo memerlukan akses Vercel.",
+    description: "Aplikasi untuk kader posyandu balita dengan fitur antrean, pendaftaran, pencatatan hasil pengukuran, dan rekap imunisasi. Akses fitur memerlukan akun kader.",
     url: "https://posyandu-tersayang-preview.vercel.app/",
     cover: "assets/posyandu-tersayang-cover.webp",
     tools: ["Laravel", "Inertia.js", "React", "TypeScript", "Tailwind CSS", "MySQL", "Laravel Reverb"]
