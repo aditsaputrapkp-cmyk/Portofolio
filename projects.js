@@ -3,6 +3,13 @@
 // Tambahkan satu objek per website. Isi cover dengan lokasi screenshot jika tersedia.
 const projects = [
   {
+    title: "Sistem Informasi Posyandu Tersayang",
+    description: "Aplikasi untuk kader posyandu balita dengan fitur antrean, pendaftaran, pencatatan hasil pengukuran, dan rekap imunisasi. Demo memerlukan akses Vercel.",
+    url: "https://posyandu-tersayang-preview.vercel.app/",
+    cover: "assets/posyandu-tersayang-cover.webp",
+    tools: ["Laravel", "Inertia.js", "React", "TypeScript", "Tailwind CSS", "MySQL", "Laravel Reverb"]
+  },
+  {
     title: "AcaraKu KKN",
     description: "Timeline, rundown, dan checklist KKN Desa Merak Belantung dapat dilihat tanpa login. Pengelolaan jadwal mendukung peran Admin, Anak Acara, dan PJ Proker.",
     url: "https://acaraku-kkn.vercel.app/#timeline",
